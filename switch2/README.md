@@ -4,11 +4,13 @@ A Switch 2 build of [BanhMi93P/deadpool-nx](https://github.com/BanhMi93P/deadpoo
 comes from [brendongl/blur-nx](https://github.com/brendongl/blur-nx) and
 [RAM-1EL/murasama](https://github.com/RAM-1EL/murasama), on ouncebrew's libounce, drako3d and uam2.
 
-## Status (22 December 2026)
+## Status (24 December 2026)
 
-- Compiles and links for the Switch 2 with a stand-in for the game's own code. The NAND guard passes, and the system
-  call audit lists only `tmemUnmap`, as in blur-nx.
-- NOT yet built from the real default.xex, and NOT yet run on a console.
+- Built from a real default.xex and running on a Switch 2 with kaiHEN, at 30 fps; brief stops when a new effect has to be
+  compiled. Built on deadpool-nx 1.0.3 (`34b31809`).
+- The NAND guard passes. The system call audit lists only `svcUnmapTransferMemory`, which is linked but never called, as
+  in blur-nx.
+- How to build and install it: the [README](../README.md).
 
 ## What differs from the Switch 1 build
 
@@ -20,10 +22,14 @@ comes from [brendongl/blur-nx](https://github.com/brendongl/blur-nx) and
 - No 20 % limit on the sound decoder, game threads may use core 3, pushed constants off, no clock changes, and no
   Atmosphere files written.
 
+- `deko3d_glsl.bin` must be version 2, with the shader table inside. The Switch 1 release's is version 1 and leans on a
+  table in its own .nro; with it, graphics are missing.
+
 ## SD card
 
     /switch/deadpool-nx-sw2/deadpool-sw2.nro
-    /switch/deadpool-nx-sw2/deko3d_glsl.bin      from the Switch 1 release (NOT deko3d_shaders.bin)
+    /switch/deadpool-nx-sw2/deko3d_glsl.bin      converted with switch2/shaders/convert_release_shaders.py
+    /switch/deadpool-nx-sw2/deko3d_shaders_sw2_f1471.bin   optional, switch2/shaders/build_shader_cache.py
     /switch/deadpool-nx/game/default.xex         your extracted game
     /switch/deadpool-nx/game/TransGame/...
 

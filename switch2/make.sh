@@ -61,4 +61,4 @@ fi
 say "5/5 the SD card folder"
 OUT=out/sd/switch/deadpool-nx-sw2
 mkdir -p $OUT; cp app/out/switch2/renut.nro $OUT/deadpool-sw2.nro
-echo "Done: copy out/sd/switch to the SD card's switch folder, then add deko3d_glsl.bin (switch2/README.md)."
+echo "Done: copy out/sd/switch to the SD card's switch folder, then add deko3d_glsl.bin (README.md, step 3)."

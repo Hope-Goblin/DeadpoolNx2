@@ -16,6 +16,15 @@ folder it is in (see below).
 | [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) by Tom Clay, with portions from [Xenia](https://xenia.jp) (Ben Vanik and the Xenia contributors) | `sdk/` | BSD-3-Clause (`sdk/LICENSE`) |
 | [XenosRecomp](https://github.com/hedge-dev/XenosRecomp) by hedge-dev and contributors, with the changes of the ports above and this one | `shaders/`, `app/thirdparty/reblue-XenosRecomp` | MIT |
 
+The Switch 2 build (2026-12, HopeGoblin) adds:
+
+| Project | Used for | License |
+|---|---|---|
+| [deadpool-nx](https://github.com/BanhMi93P/deadpool-nx) by BanhMi93P | The port this fork is built on | GPL-3.0 |
+| [blur-nx](https://github.com/brendongl/blur-nx) by brendongl, a fork of ChanseyIsTheBest's | The Switch 2 layer | GPL-3.0 |
+| [murasama](https://github.com/RAM-1EL/murasama) by RAM-1EL | Parts of the Switch 2 layer | GPL-3.0 |
+| [ouncebrew](https://github.com/ouncebrew)'s libounce, ounce-devkit, drako3d and uam2 | The toolchain and libraries; fetched by `switch2/docker/Dockerfile`, not included here | Their own |
+
 The Horizon (Switch) layer added to `sdk/` is under the SDK's BSD-3-Clause license, and the changes in `shaders/` and
 `app/thirdparty/reblue-XenosRecomp` under XenosRecomp's MIT license, so they can be reused by other ports. The rest of
 this repository (`app/`, `tools/`, `docs/`) is GPL-3.0 (`LICENSE`).

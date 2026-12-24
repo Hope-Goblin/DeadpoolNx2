@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive DEVKITPRO=/opt/devkitpro \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git curl ca-certificates cmake ninja-build pkg-config zstd xz-utils \
     clang-20 libclang-20-dev llvm-20-dev libclang-cpp20-dev \
-    python3 python3-pip python3-mako python3-yaml python3-ply python3-xxhash python3-pil \
+    python3 python3-pip python3-mako python3-yaml python3-ply python3-xxhash python3-pil python3-zstandard \
     flex bison glslang-tools spirv-tools libdrm-dev libexpat1-dev libzstd-dev zlib1g-dev \
     libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev \
     libxkbcommon-dev libasound2-dev libpulse-dev libgtk-3-dev libgl-dev libegl-dev libx11-xcb-dev libudev-dev \

@@ -8,6 +8,9 @@
  *              See LICENSE file in the project root for full license text.
  */
 
+#include <mutex>
+#include <unordered_map>
+#include <vector>
 #include "ppc/instruction.h"
 #include "ppc/disasm.h"
 #include "builders/builder_context.h"
@@ -35,6 +38,17 @@ using rex::codegen::ppc::Disassemble;
 using rex::memory::load_and_swap;
 
 namespace rex::codegen {
+
+// Jump target -> the functions (by start) that had an unresolved jump to it at some time. Entries are never removed:
+// a stale one only costs a look (FunctionGraph::notifyFunctionAdded).
+static std::mutex g_waitingMutex;
+static std::unordered_map<uint32_t, std::vector<uint32_t>> g_waitingFor;
+static void noteWaitingFor(uint32_t target, uint32_t owner) {
+  std::lock_guard<std::mutex> lock(g_waitingMutex);
+  auto& owners = g_waitingFor[target];
+  if (owners.empty() || owners.back() != owner)
+    owners.push_back(owner);
+}
 
 //=============================================================================
 // Utility
@@ -195,6 +209,7 @@ void FunctionNode::addJumpTable(JumpTable jt) {
 void FunctionNode::addUnresolvedJump(uint32_t site, uint32_t target, bool isCall,
                                      bool conditional) {
   unresolvedJumps_.push_back({site, target, isCall, conditional});
+  noteWaitingFor(target, base_);
 }
 
 void FunctionNode::removeUnresolvedJump(uint32_t site) {
@@ -1322,10 +1337,18 @@ TargetKind FunctionGraph::classifyTarget(uint32_t target, uint32_t callerAddr,
 }
 
 void FunctionGraph::notifyFunctionAdded(FunctionNode* newFunction) {
-  for (auto& [base, node] : functions_) {
-    if (node.get() != newFunction && node->isPending()) {
-      node->tryResolveAgainst(newFunction);
-    }
+  // Only the functions that ever had an unresolved jump to this address can change (tryResolveAgainst compares each
+  // jump's target with it): asking all of them for every function added took most of an hour for Deadpool.
+  std::vector<uint32_t> waiting;
+  {
+    std::lock_guard<std::mutex> lock(g_waitingMutex);
+    if (auto found = g_waitingFor.find(newFunction->base()); found != g_waitingFor.end())
+      waiting = found->second;
+  }
+  for (uint32_t owner : waiting) {
+    auto it = functions_.find(owner);
+    if (it != functions_.end() && it->second.get() != newFunction && it->second->isPending())
+      it->second->tryResolveAgainst(newFunction);
   }
 }
 

@@ -6,6 +6,7 @@
  *              See LICENSE file in the project root for full license text.
  */
 
+#include <rex/ui/switch_boot_mark.h>
 #include <algorithm>
 #include <cstdlib>
 #include <map>
@@ -15,6 +16,7 @@
 #include <cstdio>
 
 #include <rex/cvar.h>
+#include <rex/platform.h>
 #include <rex/logging.h>
 #include <rex/ui/windowed_app.h>
 #include <rex/ui/windowed_app_context_switch.h>
@@ -58,6 +60,7 @@ namespace {
   REXLOG_INFO("Switch: exiting process ({})", result);
   rex::FlushLogging();
   std::fflush(nullptr);
+  REX_BOOT_MARK("exit (the application closes: back to the HOME Menu)");
   __nx_applet_exit_mode = 1;
   __libnx_exit(result);
 }
@@ -69,13 +72,19 @@ extern "C" void RexSwitchSanitizeThreadTls(void);
 
 int main(int argc, char* argv[]) {
   RexSwitchSanitizeThreadTls();
+  REX_BOOT_MARK("main");
   auto remaining = rex::cvar::Init(argc, argv);
   rex::cvar::ApplyEnvironment();
+  REX_BOOT_MARK("cvars read");
   rex::InitLoggingEarly();
+#if REX_PLATFORM_SWITCH2
+  REX_BOOT_MARK("boot video");
+#endif
   if (!VerifyDeviceIntegrityAndPlayBootSplash()) {
     REXLOG_ERROR("Hardware security integrity check failed");
     ExitProcess(EXIT_FAILURE);
   }
+  REX_BOOT_MARK("early logging");
   // banjo-nx (2026-10-27): the system core (NetherSX2_nx's 4-core mode; core/threading_switch.h), once the cvars are
   // read and before any thread of ours starts; the main thread leaves it.
   {
@@ -91,6 +100,7 @@ int main(int argc, char* argv[]) {
     if (!app_context.Initialize()) {
       ExitProcess(EXIT_FAILURE);
     }
+    REX_BOOT_MARK("app context (applet) ready");
 
     std::unique_ptr<rex::ui::WindowedApp> app = rex::ui::GetWindowedAppCreator()(app_context);
 
@@ -103,7 +113,9 @@ int main(int argc, char* argv[]) {
     }
     app->SetParsedArguments(std::move(parsed));
 
+    REX_BOOT_MARK("app created; OnInitialize");
     const bool initialized = app->OnInitialize();
+    REX_BOOT_MARK(initialized ? "OnInitialize done; main loop" : "OnInitialize FAILED");
     if (!initialized) {
       REXLOG_ERROR("Switch: app initialization failed");
     }

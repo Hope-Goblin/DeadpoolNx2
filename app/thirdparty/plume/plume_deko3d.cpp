@@ -53,12 +53,25 @@ void deko3dLog(const char *fmt, ...) {
 // heap's free bytes (newlib) and the process's unused memory (the system's
 // figures).
 extern "C" char *fake_heap_end; // libnx: the heap's end (sbrk grows towards it)
+#if defined(__SWITCH2__)
+// Switch 2 (from blur-nx): libounce's mimalloc manages the heap; newlib's break and mallinfo do not describe it.
+} // namespace plume
+extern "C" {
+#include <switch2/memory/heap.h>
+}
+namespace plume {
+static uint64_t sw2HeapRoom() { return heapGetFreeSize(); }
+#endif
 static void memoryFigures(uint64_t &heapFree, uint64_t &processFree) {
   // Free chunks inside what malloc has taken, and what sbrk can still give.
+#if defined(__SWITCH2__)
+  heapFree = sw2HeapRoom();
+#else
   struct mallinfo mi = mallinfo();
   char *brk = static_cast<char *>(sbrk(0));
   heapFree = uint64_t(mi.fordblks) +
              (fake_heap_end > brk ? uint64_t(fake_heap_end - brk) : 0);
+#endif
   uint64_t total = 0, used = 0;
   svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
   svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
@@ -160,6 +173,9 @@ uint64_t Deko3DHeapFreeBytes() { // plume_deko3d.h
   return heapFree;
 }
 uint64_t Deko3DHeapRoomBytes() { // plume_deko3d.h
+#if defined(__SWITCH2__)
+  return sw2HeapRoom();
+#endif
   char *brk = static_cast<char *>(sbrk(0));
   return fake_heap_end > brk ? uint64_t(fake_heap_end - brk) : 0;
 }
@@ -2026,9 +2042,13 @@ static constexpr uint32_t ImageChunkSize = 32u << 20;
 // its own spares, f7b), and kept above it (a chunk given back is made again by
 // the next texture: a 64 MB allocation and a GPU mapping).
 static bool heapRoomShort() {
+#if defined(__SWITCH2__)
+  const uint64_t room = sw2HeapRoom();
+#else
   char *brk = static_cast<char *>(sbrk(0));
   const uint64_t room =
       (brk && fake_heap_end > brk) ? uint64_t(fake_heap_end - brk) : 0;
+#endif
   return room < (uint64_t(256) << 20);
 }
 
@@ -2303,8 +2323,13 @@ static Deko3DShaderUsage parseUsage(const std::string &glsl) {
   usage.textures = field("tex=") == "1";
   usage.txqMask = uint32_t(
       strtoul(field("txq=").c_str(), nullptr, 16)); // banjo-nx (2026-10-19)
-  // texb=k:textureWord:samplerWord,... in binding order
-  const std::string texb = field("texb=");
+  // texb=k:textureWord:samplerWord,... in binding order (texp=: the same with
+  // push constant words, drako3d)
+  std::string texb = field("texb=");
+  if (texb.empty()) {
+    texb = field("texp=");
+    usage.texFromPush = !texb.empty();
+  }
   size_t q = 0;
   while (q < texb.size()) {
     const size_t comma = texb.find(',', q);
@@ -2701,6 +2726,9 @@ static thread_local bool t_urgentVariants = false;
 // once and not tried again.
 static void boostBegin() {
   std::lock_guard<std::mutex> lock(g_boostMutex);
+#if defined(__SWITCH2__)
+  g_boostRefused = true; // Switch 2: no clock changes (as sdk/src/ui/switch_apm.cpp)
+#endif
   if (g_boostWaiters++ > 0 || g_boostRefused)
     return;
   const Result rc = appletSetCpuBoostMode(ApmCpuBoostMode_FastLoad);
@@ -3543,6 +3571,7 @@ Deko3DDevice::createGraphicsPipeline(const RenderGraphicsPipelineDesc &desc) {
     p->uboMask[i] = stages[i]->usage.uboMask;
     p->ssboMask[i] = stages[i]->usage.ssboMask;
     p->texBindings[i] = stages[i]->usage.texBindings;
+    p->texFromPush[i] = stages[i]->usage.texFromPush;
     p->txqMask[i] = stages[i]->usage.txqMask;
     p->boundTextures = p->boundTextures || !p->texBindings[i].empty();
     for (const Deko3DShaderUsage::TexBinding &b :
@@ -3796,6 +3825,8 @@ Deko3DDevice::createComputePipeline(const RenderComputePipelineDesc &desc) {
         loadVariant(shader, desc.specConstants, desc.specConstantsCount);
     p->uboMask = shader->usage.uboMask;
     p->ssboMask = shader->usage.ssboMask;
+    if (shader->usage.texFromPush)
+      p->texBindings = shader->usage.texBindings;
   }
   p->valid = p->shader != nullptr;
   return p;
@@ -3975,6 +4006,7 @@ bool Deko3DDeviceLost(RenderDevice *device) {
 }
 }; // namespace plume
 
+#if !defined(PLUME_DEKO3D_DRAKO) // Switch 2: drako3d submits through its own path, no libnx gpfifo ioctl
 // Port 157 (blur-nx): wrap libnx gpfifo kickoff ioctl so nvservices refusals
 // split the submission in halves and retry.
 extern "C" Result __real_nvioctlChannel_KickoffPb(u32 fd,
@@ -4109,3 +4141,4 @@ extern "C" __attribute__((used)) Result __wrap_nvioctlChannel_KickoffPb(
   }
   return s;
 }
+#endif // !PLUME_DEKO3D_DRAKO

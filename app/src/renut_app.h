@@ -85,7 +85,24 @@ public:
     // katamari-nx (2026-11-02, sa2-nx's design): the Switch build's fixed settings, compiled in and applied before
     // katamari.toml, which holds only the player's options (a key added there still overrides these: test runs).
     std::string_view BuiltInConfig() const override {
-#if defined(KATAMARI_BUILTIN_CONFIG)
+#if defined(KATAMARI_BUILTIN_CONFIG) && REX_PLATFORM_SWITCH2
+        // Switch 2 overrides of the built-in settings (Switch 1 keeps its own):
+        //  - pushed constants off: blur-nx's Switch 2 build found its glare passes broken with them on;
+        //  - system core mode 2: under kaiHEN core 3 is an ordinary core, so the game's threads may use it.
+        static const std::string sw2 = [] {
+            std::string text = "\n" + std::string(kKatamariBuiltInConfig);
+            for (const auto& [key, value] : {std::pair<std::string, std::string>{"banjo_deko3d_push_constants", "false"},
+                                             std::pair<std::string, std::string>{"banjo_system_core", "2"}}) {
+                const std::string line = "\n" + key + " = ";
+                const size_t at = text.find(line);
+                if (at == std::string::npos) continue;
+                const size_t from = at + line.size();
+                text.replace(from, text.find_first_of("\r\n", from) - from, value);
+            }
+            return text;
+        }();
+        return sw2;
+#elif defined(KATAMARI_BUILTIN_CONFIG)
         return kKatamariBuiltInConfig;
 #else
         return {};
@@ -312,6 +329,14 @@ public:
                     break;
                 }
             }
+#if REX_PLATFORM_SWITCH2
+            // Switch 2: the NRO has a folder of its own (/switch/deadpool-nx-sw2) and reads the game files of a
+            // /switch/deadpool-nx install beside it.
+            for (const char* sub : {"game", "game_root"}) {
+                const auto shared = folder.parent_path() / "deadpool-nx" / sub;
+                if (paths.game_data_root.empty() && std::filesystem::is_directory(shared, ec)) paths.game_data_root = shared;
+            }
+#endif
 #else
             if (!folder.empty()) {
                 for (auto candidate = folder; !candidate.empty(); candidate = candidate.parent_path()) {

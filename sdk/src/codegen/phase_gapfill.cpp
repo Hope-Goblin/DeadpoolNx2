@@ -11,7 +11,9 @@
 
 #include "ppc/instruction.h"
 
+#include <algorithm>
 #include <unordered_set>
+#include <vector>
 
 #include <rex/codegen/phases.h>
 #include "phase_helpers.h"
@@ -180,23 +182,35 @@ void cleanupAbsorbedGapFills(CodegenContext& ctx) {
   auto& graph = ctx.graph;
   std::vector<uint32_t> toRemove;
 
+  // Every function sorted by its start, with the furthest end of those up to it: only the functions whose range can hold
+  // an address are asked. (Before, each gap function asked every function: over 15 minutes for Deadpool.) The answer
+  // does not depend on the order they are asked in.
+  struct Range {
+    uint32_t start;
+    uint64_t furthest_end;
+    uint32_t key;
+    const FunctionNode* node;
+  };
+  std::vector<Range> ranges;
+  for (const auto& [addr, node] : graph.functions())
+    ranges.push_back({node->base(), uint64_t(node->base()) + node->size(), addr, &*node});
+  std::sort(ranges.begin(), ranges.end(), [](const Range& a, const Range& b) { return a.start < b.start; });
+  for (size_t i = 1; i < ranges.size(); ++i)
+    ranges[i].furthest_end = std::max(ranges[i].furthest_end, ranges[i - 1].furthest_end);
+
   for (const auto& [addr, node] : graph.functions()) {
     if (node->authority() != FunctionAuthority::GAP_FILL)
       continue;
 
-    for (const auto& [otherAddr, otherNode] : graph.functions()) {
-      if (otherAddr == addr)
+    size_t i = size_t(std::upper_bound(ranges.begin(), ranges.end(), addr,
+                                       [](uint32_t a, const Range& r) { return a < r.start; }) - ranges.begin());
+    while (i > 0 && ranges[i - 1].furthest_end > addr) {
+      const Range& other = ranges[--i];
+      if (other.key == addr || !other.node->containsAddress(addr))
         continue;
-      if (!otherNode->containsAddress(addr))
-        continue;
-
-      // This GAP_FILL is inside another function's blocks
-      if (otherNode->authority() != FunctionAuthority::GAP_FILL) {
-        // Absorbed by higher authority - remove
-        toRemove.push_back(addr);
-        break;
-      } else if (otherAddr < addr) {
-        // Both GAP_FILL, other has lower address - it survives
+      // Inside another function's blocks: removed when that one has the higher authority, or is a gap function that
+      // starts lower (it survives).
+      if (other.node->authority() != FunctionAuthority::GAP_FILL || other.key < addr) {
         toRemove.push_back(addr);
         break;
       }

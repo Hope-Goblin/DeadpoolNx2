@@ -212,7 +212,14 @@ bool VerifyDeviceIntegrityAndPlayBootSplash() {
   bool audio_started = false;
   AudioOutBuffer audio_out_buf{};
   void* audio_mem = nullptr;
-  if (header->audio_bytes > 0 && R_SUCCEEDED(audoutInitialize())) {
+  #if defined(__SWITCH2__)
+  // Switch 2: the picture only. The port's sound goes through audren there, and asking the service manager for a
+  // service that is missing wedges kaiHEN, so audout is not opened.
+  const bool splash_audio = false;
+#else
+  const bool splash_audio = true;
+#endif
+  if (splash_audio && header->audio_bytes > 0 && R_SUCCEEDED(audoutInitialize())) {
     if (audoutGetSampleRate() == 48000 && audoutGetChannelCount() == 2 &&
         audoutGetPcmFormat() == PcmFormat_Int16) {
       const uint32_t alloc_bytes = (header->audio_bytes + 0xFFF) & ~0xFFFu;

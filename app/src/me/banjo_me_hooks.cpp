@@ -187,7 +187,7 @@ REX_HOOK_RAW(sub_8263D5E8) {  // D3DVertexBuffer_Lock
   BANJO_RENUT_YIELD_SHARED(sub_8263D5E8)  // Renut's renderer chosen (banjo_renderer = "renut")
   const uint32_t vb = ctx.r3.u32;
   if (vb >= 0x10000u && vb < 0xFFFFFF00u) {
-    const uint8_t* h = base + vb + (vb >= 0xE0000000u ? ::banjo::hot::PhysOff(vb) : 0u);
+    const uint8_t* h = base + vb + ::banjo::hot::PhysOff(vb);
     banjo::d3d::locks::Mark(Load32(h, 24) & ~3u, Load32(h, 28) & 0x03FFFFFCu);
   }
   __imp__sub_8263D5E8(ctx, base);
@@ -197,7 +197,7 @@ REX_HOOK_RAW(sub_8263D6F8) {  // D3DIndexBuffer_Lock
   BANJO_RENUT_YIELD_SHARED(sub_8263D6F8)  // Renut's renderer chosen (banjo_renderer = "renut")
   const uint32_t ib = ctx.r3.u32;
   if (ib >= 0x10000u && ib < 0xFFFFFF00u) {
-    const uint8_t* h = base + ib + (ib >= 0xE0000000u ? ::banjo::hot::PhysOff(ib) : 0u);
+    const uint8_t* h = base + ib + ::banjo::hot::PhysOff(ib);
     banjo::d3d::locks::Mark(Load32(h, 24), std::min<uint32_t>(Load32(h, 28) & 0x03FFFFFFu, 64u << 20));
   }
   __imp__sub_8263D6F8(ctx, base);

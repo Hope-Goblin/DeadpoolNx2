@@ -215,6 +215,9 @@ namespace plume {
         };
         static constexpr uint16_t SamplerNone = 0xFFFF;
         std::vector<TexBinding> texBindings;
+        // drako3d host shaders (texp): the words are in the push constants (UBO binding 5), the handle is the texture
+        // word's low 20 bits and the sampler word shifted to bit 20 (the host shaders' ids).
+        bool texFromPush = false;
         // Vertex shaders: the original location of each attribute the shader reads, in its attribute order.
         std::vector<uint32_t> vertexInputs;
         // banjo-nx (2026-10-18): the user varying locations (below 32) the shader declares: a pixel shader's inputs, a
@@ -364,6 +367,7 @@ namespace plume {
         // bindings' texture and sampler words (bindTextures reads only those).
         uint32_t texLines = 0;
         std::vector<Deko3DShaderUsage::TexBinding> texBindings[3];
+        bool texFromPush[3] = {};  // drako3d: push-bound textures (texp) per stage
         uint64_t groupHash[9] = {};
         // The bulk: read when the state groups differ from what is bound.
         DkRasterizerState rasterizer{};
@@ -393,6 +397,7 @@ namespace plume {
         const DkShader *shader = nullptr;
         bool valid = false;
         uint32_t uboMask = 0, ssboMask = 0;
+        std::vector<Deko3DShaderUsage::TexBinding> texBindings;  // drako3d: push-bound textures (texp)
     };
 
     struct Deko3DCommandFence : RenderCommandFence {
@@ -401,6 +406,10 @@ namespace plume {
     };
 
     struct Deko3DCommandSemaphore : RenderCommandSemaphore {
+        // pgr4-nx (2026-12-07, Deko3DAcquireImageOnCpu; port 643, blur-nx Switch 1): a swap chain image taken on the
+        // CPU; the queue waits for its fence at the next submission that waits on this semaphore (executeCommandLists).
+        DkFence fence{};
+        bool pending = false;
     };
 
     struct Deko3DFramebuffer : RenderFramebuffer {
@@ -483,6 +492,7 @@ namespace plume {
         DkBufExtents computeUbo[16]{}, computeSsbo[16]{};
         uint32_t computeUboValid = 0, computeSsboValid = 0;
         bool computeUboDirty = true, computeSsboDirty = true;
+        uint8_t graphicsPushShadow[256]{};  // drako3d: the graphics push constants as set, for push-bound textures
         uint8_t computePush[256]{};
         uint32_t computePushSize = 0;
         DkIdxFormat indexFormat = DkIdxFormat_Uint16, boundIndexFormat = DkIdxFormat_Uint16;
@@ -1082,6 +1092,10 @@ namespace plume {
         bool done = false;   // already waited for (nothing pending)
     };
     Deko3DFenceCopy Deko3DCopyFence(const RenderCommandFence *fence);
+    // pgr4-nx (2026-12-07, renut_present_cpu_acquire; port 643, blur-nx Switch 1): the swap chain's next image taken
+    // without the queue (dkSwapchainAcquireImage, the CPU half of dkQueueAcquireImage); the queue waits for the image's
+    // fence at the next submission that waits on 'semaphore'. False when no image was given.
+    bool Deko3DAcquireImageOnCpu(RenderSwapChain *swapChain, RenderCommandSemaphore *semaphore, uint32_t *textureIndex);
     bool Deko3DFenceCopyDone(Deko3DFenceCopy &copy);
     // banjo-nx (2026-10-20, input latency): waits until the copy's signal arrives (or the queue fails); true when it did.
     bool Deko3DFenceCopyWait(Deko3DFenceCopy &copy, RenderDevice *device);

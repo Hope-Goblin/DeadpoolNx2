@@ -14,7 +14,31 @@
 #include <cstdio>
 #include <cstring>
 
+// Switch 2 (drako3d): command memory GPU-uncached, as the Dusklight Switch 2 port needed (GPU-cached command memory
+// gave stale commands on the T239). From RAM-1EL/murasama.
+#if defined(PLUME_DEKO3D_DRAKO)
+#define PLUME_DK_CMDMEM_FLAGS (DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuUncached)
+#else
+#define PLUME_DK_CMDMEM_FLAGS (DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached)
+#endif
+
 namespace plume {
+    // drako3d host shaders: binding k's handle from two words of the push constants.
+    static uint32_t pushTexHandles(const std::vector<Deko3DShaderUsage::TexBinding> &bindings, const uint8_t *push,
+                                   uint32_t pushSize, DkResHandle *handles) {
+        const uint32_t n = std::min<uint32_t>(uint32_t(bindings.size()), 32);
+        for (uint32_t k = 0; k < n; k++) {
+            const Deko3DShaderUsage::TexBinding &b = bindings[k];
+            uint32_t texture = 0, sampler = 0;
+            if (b.textureWord + 4u <= pushSize)
+                memcpy(&texture, push + b.textureWord, 4);
+            if (b.samplerWord != Deko3DShaderUsage::SamplerNone && b.samplerWord + 4u <= pushSize)
+                memcpy(&sampler, push + b.samplerWord, 4);
+            handles[k] = (texture & 0xFFFFFu) | (sampler << 20);
+        }
+        return n;
+    }
+
     namespace {
         uint32_t traceImage(const void *p);  // sasrt-nx (2026-11-08, the trace): below
     }
@@ -67,7 +91,7 @@ namespace plume {
         while (memoryUsed < memory.size() && memory[memoryUsed].second < want)
             memoryUsed++;
         if (memoryUsed == memory.size()) {
-            DkMemBlock block = device->makeBlock(want, DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached, "command memory");
+            DkMemBlock block = device->makeBlock(want, PLUME_DK_CMDMEM_FLAGS, "command memory");
             memory.push_back({block, want});
             GetDeko3DStats().commandBytes += want;
         }
@@ -558,6 +582,12 @@ namespace plume {
             }
             computeSsboDirty = false;
         }
+        // drako3d host shaders: the compute stage's push-bound textures (bound per dispatch, compute jobs are few)
+        if (!computePipeline->texBindings.empty()) {
+            DkResHandle handles[32];
+            const uint32_t n = pushTexHandles(computePipeline->texBindings, computePush, sizeof(computePush), handles);
+            dkCmdBufBindTextures(cmd, DkStage_Compute, 0, handles, n);
+        }
         flushBarriers();
         if (Deko3DGetOptions().diagBarriers)
             bumpStat(GetDeko3DStats().diagDispatches);  // sasrt-nx (2026-11-08): the census
@@ -656,6 +686,24 @@ namespace plume {
 
     void Deko3DCommandList::bindTextures() {
         const Deko3DGraphicsPipeline *p = graphicsPipeline;
+        bool fromShared = false;
+        for (int st = 0; st < 3; st++) {
+            if (p->texBindings[st].empty())
+                continue;
+            if (!p->texFromPush[st]) {
+                fromShared = true;
+                continue;
+            }
+            DkResHandle handles[32];
+            const uint32_t n = pushTexHandles(p->texBindings[st], graphicsPushShadow, sizeof(graphicsPushShadow), handles);
+            if (n == boundTexCount[st] && !memcmp(handles, boundTex[st], n * sizeof(DkResHandle)))
+                continue;
+            dkCmdBufBindTextures(cmd, GraphicsStages[st], 0, handles, n);
+            memcpy(boundTex[st], handles, n * sizeof(DkResHandle));
+            boundTexCount[st] = n;
+        }
+        if (!fromShared)
+            return;
         if (!(graphicsUboValid & (1u << SharedUboSlot)))
             return;
         const DkGpuAddr addr = graphicsUbo[SharedUboSlot].addr;
@@ -685,7 +733,7 @@ namespace plume {
         const uint32_t limit = uint32_t(sharedBase + sharedSize - addr);
         for (int st = 0; st < 3; st++) {
             const auto &bindings = p->texBindings[st];
-            if (bindings.empty())
+            if (bindings.empty() || p->texFromPush[st])
                 continue;
             DkResHandle handles[32];
             const uint32_t n = std::min<uint32_t>(uint32_t(bindings.size()), 32);
@@ -1145,6 +1193,8 @@ namespace plume {
         const uint32_t at = r.offset + offset;
         if (at + size > Deko3DDevice::PushSize)
             return;
+        if (at + size <= sizeof(graphicsPushShadow))
+            memcpy(graphicsPushShadow + at, data, size);
         // Pipelined: draws before this one keep the old values (deko3d's push constants).
         dkCmdBufPushConstants(cmd, device->pushAddr, Deko3DDevice::PushSize, at, alignUp(size, 4), data);
     }
@@ -2152,7 +2202,7 @@ namespace plume {
         DkCmdBufMaker cm;
         dkCmdBufMakerDefaults(&cm, device->dk);
         DkCmdBuf cmd = dkCmdBufCreate(&cm);
-        DkMemBlock cmdMem = device->makeBlock(64u << 10, DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached, "self-test commands");
+        DkMemBlock cmdMem = device->makeBlock(64u << 10, PLUME_DK_CMDMEM_FLAGS, "self-test commands");
         DkMemBlock out = device->makeBlock(64u << 10, DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached, "self-test readback");
         for (int compressed = 0; compressed < 2; compressed++) {
             DkImageLayoutMaker m;
@@ -2213,7 +2263,16 @@ namespace plume {
         return swapchain;
     }
 
-    void Deko3DCommandQueue::executeCommandLists(const RenderCommandList **commandLists, uint32_t count, RenderCommandSemaphore **, uint32_t, RenderCommandSemaphore **, uint32_t, RenderCommandFence *signalFence) {
+    void Deko3DCommandQueue::executeCommandLists(const RenderCommandList **commandLists, uint32_t count, RenderCommandSemaphore **waitSemaphores, uint32_t waitSemaphoreCount, RenderCommandSemaphore **, uint32_t, RenderCommandFence *signalFence) {
+        // pgr4-nx (2026-12-07, Deko3DAcquireImageOnCpu; port 643): a swap chain image taken on the CPU, waited for here,
+        // before the lists that draw into it (where dkQueueAcquireImage's wait stood).
+        for (uint32_t i = 0; waitSemaphores && i < waitSemaphoreCount; i++) {
+            Deko3DCommandSemaphore *sem = static_cast<Deko3DCommandSemaphore *>(waitSemaphores[i]);
+            if (sem && sem->pending) {
+                dkQueueWaitFence(device->queue, &sem->fence);
+                sem->pending = false;
+            }
+        }
         // One queue: its order already serialises what semaphores order in Vulkan (acquires and presents are queue
         // operations in deko3d).
         for (uint32_t i = 0; i < count; i++) {
@@ -2392,6 +2451,24 @@ namespace plume {
         if (!swapchain)
             return false;
         dkQueuePresentImage(device->queue, swapchain, int(textureIndex));
+        return true;
+    }
+
+    // pgr4-nx (2026-12-07, port 643): plume_deko3d.h. dkSwapchainAcquireImage touches only the swap chain's window
+    // (under its own mutex), not the queue.
+    bool Deko3DAcquireImageOnCpu(RenderSwapChain *swapChain, RenderCommandSemaphore *semaphore, uint32_t *textureIndex) {
+        Deko3DSwapChain *sc = static_cast<Deko3DSwapChain *>(swapChain);
+        Deko3DCommandSemaphore *sem = static_cast<Deko3DCommandSemaphore *>(semaphore);
+        if (!sc || !sc->swapchain || !sem || !textureIndex)
+            return false;
+        int slot = -1;
+        DkFence fence{};
+        dkSwapchainAcquireImage(sc->swapchain, &slot, &fence);
+        if (slot < 0)
+            return false;
+        sem->fence = fence;
+        sem->pending = true;
+        *textureIndex = uint32_t(slot);
         return true;
     }
 

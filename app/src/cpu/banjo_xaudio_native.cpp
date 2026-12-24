@@ -40,6 +40,7 @@
 #include <rex/ppc/diet_ops.h>
 
 #include "cpu/banjo_enhancements.h"
+#include "cpu/banjo_hot_common.h"  // Switch 2: the physical-view fold
 #include "me/me_verify.h"
 
 #include <atomic>
@@ -78,12 +79,21 @@ constexpr bool kPhysOffset = false;
 #endif
 
 inline u8* Host(u8* base, u32 addr) {
+#if REX_PLATFORM_SWITCH2
+  return ::banjo::hot::Raw(base, addr);  // Switch 2: the physical views fold onto one copy (docs/switch2.md)
+#else
   return base + addr + ((kPhysOffset && addr >= 0xE0000000u) ? 0x1000u : 0u);
+#endif
 }
 inline bool RangeOk(u32 addr, u64 len) {
   const u64 end = u64(addr) + len;
   if (end > 0x100000000ull) return false;
   if (kPhysOffset && addr < 0xE0000000u && end > 0xE0000000ull) return false;
+#if REX_PLATFORM_SWITCH2
+  // Each view folds by its own distance, so a range may not cross from one view into the next.
+  if (addr < 0xC0000000u && end > 0xC0000000ull) return false;
+  if (addr < 0xE0000000u && end > 0xE0000000ull) return false;
+#endif
   return true;
 }
 inline u32 Ld32(const u8* p) {

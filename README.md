@@ -71,6 +71,13 @@ docker run --rm -v "$PWD:/port" deadpool-sw2 python3 switch2/shaders/build_shade
   TransGame/
 ```
 
+The game folder can also be `/switch/deadpool-nx-sw2/game`, so that everything is in one place. The program reads the
+extracted files, not the `.iso`: unpack that on a PC first, with a tool for Xbox 360 disc images such as `extract-xiso`.
+
+**A clean SD card later:** you build only once. Keep these files on another drive, and to install again just copy them back.
+Everything else in `/switch/deadpool-nx-sw2` on the card, saved games included, is made by the game: copy it before you
+wipe a card.
+
 Start it from the Homebrew Menu opened by **holding R while starting a game**. The album does not give enough memory.
 
 > [!WARNING]

@@ -22,6 +22,18 @@
 - The author's intro video plays without sound.
 - The first time a new effect appears, the game can stop for a moment to compile it. Step 4 below avoids most of that.
 
+## Your game: what is accepted
+
+The **Xbox 360** version of *Deadpool* (2013), Title ID `415608EC`. Not the PS3, PC, PS4 or Xbox One versions.
+
+| You have | Accepted | What to do with it |
+| --- | --- | --- |
+| **The disc's files in a folder** (`default.xex` and `TransGame/`), about 5 GB | **Yes** | Use the folder as it is |
+| The disc image (`.iso`) | After unpacking | `extract-xiso -x Deadpool.iso` makes that folder ([extract-xiso](https://github.com/XboxDev/extract-xiso)). `$SystemUpdate` is not needed |
+| The disc image in a `.7z`, `.zip` or `.rar` | After unpacking twice | First the archive, then the `.iso` |
+| A game downloaded to an Xbox 360 (a folder with `.data` files) | No | Only the disc's files work |
+| DLC, as the Xbox 360 keeps it | Untested | See [README-switch1.md](README-switch1.md#dlc) |
+
 ## How to build and install
 
 You need: a Switch 2 with [kaiHEN](https://github.com/ouncebrew), your own Xbox 360 copy of the game extracted to a folder
@@ -31,7 +43,7 @@ of free disk space. The commands are for Linux, or WSL on Windows.
 **1. Get the source and the toolchain** (the image takes a while the first time)
 
 ```sh
-git clone https://github.com/hopegoblin-cr/DeadpoolNx2 && cd DeadpoolNx2
+git clone https://github.com/Hope-Goblin/DeadpoolNx2 && cd DeadpoolNx2
 docker build -t deadpool-sw2 switch2/docker
 ```
 
@@ -72,7 +84,7 @@ docker run --rm -v "$PWD:/port" deadpool-sw2 python3 switch2/shaders/build_shade
 ```
 
 The game folder can also be `/switch/deadpool-nx-sw2/game`, so that everything is in one place. The program reads the
-extracted files, not the `.iso`: unpack that on a PC first, with a tool for Xbox 360 disc images such as `extract-xiso`.
+unpacked files, not the `.iso`.
 
 **A clean SD card later:** you build only once. Keep these files on another drive, and to install again just copy them back.
 Everything else in `/switch/deadpool-nx-sw2` on the card, saved games included, is made by the game: copy it before you

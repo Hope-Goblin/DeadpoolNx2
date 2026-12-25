@@ -182,6 +182,14 @@ namespace
             {
                 padUpdate(&pad);
                 const u64 down = padGetButtonsDown(&pad);
+                if (!spent.empty())
+                {
+                    if (down & HidNpadButton_X) Delete();
+                    else if (down & (HidNpadButton_A | HidNpadButton_B)) { said = "Installed. " + Name(spent) + " was kept."; spent.clear(); }
+                    else if (down & HidNpadButton_Plus) return;
+                    Show();
+                    continue;
+                }
                 if (down & (HidNpadButton_Plus | HidNpadButton_B)) return;
                 if (down & HidNpadButton_A)
                 {
@@ -220,6 +228,7 @@ namespace
         ui::Picture backdrop;
         Pasted pasted;
         std::string said;
+        std::string spent;      // the image just installed, while the player is asked whether to delete it
         bool bad = false;
 
         bool Any() const { return !pasted.images.empty() || !pasted.unpacked.empty(); }
@@ -269,7 +278,11 @@ namespace
                 });
                 if (error == "stopped") said = "Stopped. Press A to carry on from here.";
                 else if (!error.empty()) said = error + ".";
-                else Finish("Installed. You can delete " + Name(path) + " from the SD card now.");
+                else
+                {
+                    Finish("Installed.");
+                    if (Ready()) spent = path;
+                }
                 Again();
                 return;
             }
@@ -283,6 +296,15 @@ namespace
             std::remove(kNote);
             bad = false;
             said = text;
+        }
+        // Only from the question after an install that went well, and only the image it was made from.
+        void Delete()
+        {
+            const std::string name = Name(spent);
+            bad = std::remove(spent.c_str()) != 0;
+            said = bad ? name + " could not be deleted. The game is installed: delete the file from a computer." : name + " was deleted.";
+            spent.clear();
+            Again();
         }
         void Again() { pasted = {}; Look(kPaste, pasted); }
 
@@ -308,8 +330,23 @@ namespace
             display.Show();
         }
 
+        void Ask()
+        {
+            struct stat st{};
+            char size[32] = "";
+            if (stat(spent.c_str(), &st) == 0) std::snprintf(size, sizeof size, " and frees %.1f GB", double(st.st_size) / 1e9);
+            Begin("The game is installed.");
+            draw.Text(Font::Title, 82, kLeft, 330, "DELETE THE DISC IMAGE?", kWhite, 1, Align::Left, 1);
+            draw.Rect(kLeft + 4, 440, 72, 4, kAccent);
+            float y = 482;
+            for (const std::string& line : Canvas::Wrap(Font::Body, 32, 1300, "The game no longer needs " + Name(spent) + ". Deleting it removes it "
+                     "from the SD card for good" + size + ". Keep it if this is your only copy.")) { draw.Text(Font::Body, 32, kLeft, y, line, kText); y += 44; }
+            Footer({ { "X", "Delete" }, { "A", "Keep" }, { "+", "Quit" } });
+        }
+
         void Show()
         {
+            if (!spent.empty()) { Ask(); return; }
             Begin("Unofficial port for Nintendo Switch 2");
             const bool ready = Ready(), any = Any();
             const std::string wrong = Wrong();

@@ -71,20 +71,21 @@ docker run --rm -v "$PWD:/port" deadpool-sw2 python3 switch2/shaders/build_shade
     out/sd/switch/deadpool-nx-sw2/deko3d_glsl.bin out/sd/switch/deadpool-nx-sw2/deko3d_shaders_sw2_f1471.bin
 ```
 
-**5. Copy to the SD card**: the contents of `out/sd/switch` and your game.
+**5. Copy to the SD card**: the contents of `out/sd` to its root, and your disc image into `deadpool-game`.
 
 ```text
+/switch/deadpool-sw2.nro             open this one
 /switch/deadpool-nx-sw2/
-  deadpool-sw2.nro
-  deko3d_glsl.bin                  (step 3)
-  deko3d_shaders_sw2_f1471.bin     (step 4; the console adds to it)
-/switch/deadpool-nx/game/
-  default.xex
-  TransGame/
+  deadpool-sw2.nro                   the program, which the one above starts
+  deko3d_glsl.bin                    (step 3)
+  deko3d_shaders_sw2_f1471.bin       (step 4; the console adds to it)
+/deadpool-game/
+  Deadpool.iso                       your disc image, or the folder with its files
 ```
 
-The game folder can also be `/switch/deadpool-nx-sw2/game`, so that everything is in one place. The program reads the
-unpacked files, not the `.iso`.
+Open Deadpool and press **A**: it installs what is in `deadpool-game`, once, and you can delete the image afterwards. From
+then on the game starts by itself. An `.iso` needs an exFAT card. A game in `/switch/deadpool-nx/game`, the place of
+earlier versions, still works.
 
 **A clean SD card later:** you build only once. Keep these files on another drive, and to install again just copy them back.
 Everything else in `/switch/deadpool-nx-sw2` on the card, saved games included, is made by the game: copy it before you

@@ -60,5 +60,9 @@ fi
 
 say "5/5 the SD card folder"
 OUT=out/sd/switch/deadpool-nx-sw2
-mkdir -p $OUT; cp app/out/switch2/renut.nro $OUT/deadpool-sw2.nro
-echo "Done: copy out/sd/switch to the SD card's switch folder, then add deko3d_glsl.bin (README.md, step 3)."
+mkdir -p $OUT out/sd/deadpool-game; cp app/out/switch2/renut.nro $OUT/deadpool-sw2.nro
+# the Homebrew Menu's entry, which installs the game from /deadpool-game and starts the program
+cmake -S switch2/launcher -B out/launcher -G Ninja -DCMAKE_TOOLCHAIN_FILE="${DEVKITPRO:-/opt/devkitpro}/libounce/cmake/Switch2.cmake" >/dev/null
+ninja -C out/launcher
+cp out/launcher/deadpool-sw2.nro out/sd/switch/deadpool-sw2.nro
+echo "Done: copy what is in out/sd to the root of the SD card, then add deko3d_glsl.bin (README.md, step 3)."

@@ -83,3 +83,10 @@ components are listed in its `NOTICES.md`.
 Beautiful Katamari is a trademark of Bandai Namco Entertainment; the icon (`tools/switch/icon/katamari_icon.jpg`,
 `app/icon/app.ico`) is its cover artwork, © Bandai Namco. Nintendo Switch is a trademark of Nintendo. Xbox 360 is a
 trademark of Microsoft. This project is not affiliated with or endorsed by any of them.
+
+## The Switch 2 launcher (`switch2/launcher`)
+
+- Drawing and disc reader from [hopeops3](https://github.com/Hope-Goblin/hopeops3), GPL-3.0-only.
+- [Chakra Petch](https://github.com/m4rc1e/Chakra-Petch) and [Barlow](https://github.com/jpt/barlow) fonts, cut to the
+  letters used: SIL OFL 1.1 (`switch2/launcher/fonts/OFL-*.txt`).
+- [stb_truetype](https://github.com/nothings/stb) by Sean Barrett: public domain or MIT (in the file).

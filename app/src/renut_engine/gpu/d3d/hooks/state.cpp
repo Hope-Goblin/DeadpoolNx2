@@ -22,6 +22,7 @@
 #include "renut_engine/gpu/backend/render_thread.h"
 #include "renut_engine/gpu/backend/video.h"
 #include "renut_engine/gpu/render/surfaces.h"  // blur-nx (2026-11-10, port 76; its key 215): NoteSurfaceHeader
+#include "renut_engine/gpu/render/textures.h"  // NoteTextureSet
 #if defined(PLUME_DEKO3D)
 #include <plume_deko3d.h>
 #endif
@@ -857,6 +858,8 @@ void ApplyDeadpoolShaderConstants(native::Device device, bool pixel, const u8 *t
 void DeadpoolSetTexture_hook(u32 device, u32 sampler, u32 texture) {
   native::Device d = native::DeviceAt(device);
   native::SetTexture(d, sampler, texture);
+  if (texture)
+    NoteTextureSet(texture);
   if (!texture && d && sampler < d3d::kTextureFetchSlots) {
     const u32 fetch0 = native::off::TextureFetch + sampler * 24u;
     d.SetW(fetch0, d.W(fetch0) & ~3u);

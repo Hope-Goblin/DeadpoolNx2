@@ -16869,4 +16869,22 @@ uint64_t CardsInterval() {
   return g_flush_serial;
 }
 
+bool GuestRangeCardsPending(const u8 *data, size_t bytes) {
+  const u8 *cards = banjo::renut_gpu::StoreCardsOn() ? StoreCards() : nullptr;
+  const u32 offset = cards && bytes ? PhysicalOf(data) : UINT32_MAX;
+  if (offset == UINT32_MAX || bytes > 0x20000000u - offset)
+    return false;
+  // The views and the page before the first, as PagesClean.
+  auto written = [](const u8 *card) { return !__atomic_load_n(card, __ATOMIC_RELAXED); };
+  const u32 last = u32((uint64_t(offset) + bytes - 1) >> 12);
+  u32 page = offset >> 12;
+  page -= page != 0;
+  for (; page <= last; ++page) {
+    if (written(cards + 0xA0000u + page) || written(cards + 0xC0000u + page) ||
+        (page != 0 && written(cards + 0xE0000u + page - 1)) || (page < 0x1000u && written(cards + 0x7F000u + page)))
+      return true;
+  }
+  return false;
+}
+
 } // namespace renut::gpu

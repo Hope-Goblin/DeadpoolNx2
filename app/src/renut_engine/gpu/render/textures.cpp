@@ -21,6 +21,7 @@
 
 #include "renut_engine/gpu/backend/backend.h"
 #include "renut_engine/gpu/backend/gpu_profile.h"
+#include "renut_engine/gpu/backend/render_thread.h"
 #include "renut_engine/gpu/d3d/d3d.h"
 #include "renut_engine/gpu/guest/guest_memory.h"
 #include "renut_engine/gpu/log.h"
@@ -1499,6 +1500,59 @@ std::string ResolveRemakeReport() {
 void NoteTextureUnlocked(u32 resource_va) {
   std::lock_guard lock(g_unlocked_mutex);
   g_unlocked.push_back(resource_va);
+}
+
+// Deadpool: the HUD draws a new letter or digit into its font texture in the middle of a frame, after other text of the
+// same frame was drawn from that texture. The content check runs once a frame, at the first draw, so the draw of the new
+// glyph read the GPU's old copy for one frame: grey stripes, or pieces of the glyph that was there before.
+REXCVAR_DEFINE_BOOL(deadpool_texture_recheck, true, "Deadpool/Graphics",
+                    "A CPU-written (linear) texture the game sets again after writing to it in the same frame is checked "
+                    "again, and uploaded if it changed (new glyphs of the HUD's font). false: one check a frame, and a "
+                    "later write shows in the next frame")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+
+namespace {
+bool ExtentPending(const uint32_t pages[2], const uint32_t sizes[2]) {
+  for (u32 i = 0; i < 2; ++i) {
+    if (pages[i] && sizes[i] && GuestRangeCardsPending(GuestPhysicalPtr<const u8>(pages[i] << 12), sizes[i]))
+      return true;
+  }
+  return false;
+}
+
+// On the render thread, between the draws before and after the game's SetTexture.
+void RecheckTextureLocked(u32 texture_va) {
+  auto it = g_textures.find(texture_va);
+  HostTexture *t = it != g_textures.end() ? it->second.get() : nullptr;
+  // Not made yet, or not checked this frame yet: its next bind checks it anyway.
+  if (!t || !t->texture || t->gpu_written || !t->sample_known || t->checked_frame != g_frame)
+    return;
+  // A draw since the game set it has already taken the write.
+  if (!ExtentPending(t->sample_pages, t->sample_sizes))
+    return;
+  t->checked_frame = UINT64_MAX;
+  // The draws' memos vouch for this frame's check too: the next draw binds it again.
+  ++g_texture_epoch;
+  BumpTextureBindings(*t);
+}
+} // namespace
+
+void NoteTextureSet(u32 texture_va) {
+  static const bool on = REXCVAR_GET(deadpool_texture_recheck);
+  if (!on || !banjo::renut_gpu::StoreCardsOn())
+    return;
+  const auto *header = GuestPtr<const d3d::BaseTexture>(texture_va);
+  if (!header)
+    return;
+  const TextureFetch fetch = TextureFetch::FromHeader(header->Format);
+  if (!fetch.IsTexture() || fetch.Tiled())
+    return;
+  uint32_t base_bytes = 0, mip_bytes = 0;
+  GetTextureDataSizes(fetch, base_bytes, mip_bytes);
+  const uint32_t pages[2] = {fetch.BasePage(), mip_bytes ? fetch.MipPage() : 0};
+  const uint32_t sizes[2] = {base_bytes, mip_bytes};
+  if (ExtentPending(pages, sizes))
+    render_thread::Queue([texture_va] { RecheckTextureLocked(texture_va); });
 }
 
 void FlushTextureFillsLocked() {

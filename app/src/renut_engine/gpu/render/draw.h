@@ -33,6 +33,9 @@ namespace renut::gpu {
 // reading and clearing its cards as the vertex copies' proof does; and the current interval (one per kick).
 bool GuestRangeCardsClean(const u8 *data, size_t bytes, uint64_t proven);
 uint64_t CardsInterval();
+// Whether a store card of the bytes' pages is set as written now. Reads only: no card is cleared and no interval is
+// recorded, so any thread may ask. False where the memory is not physical or the cards are off.
+bool GuestRangeCardsPending(const u8 *data, size_t bytes);
 
 struct DrawCall {
   u32 primitive = 0;  // D3DPRIMITIVETYPE (Xenos primitive type)

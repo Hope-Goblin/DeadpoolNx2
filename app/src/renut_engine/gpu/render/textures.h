@@ -214,6 +214,9 @@ void NoteTextureUnlocked(u32 resource_va);
 // Reads the guest data of uploads recorded with a deferred read (linear
 // textures) into their staging memory. Before the command list is submitted.
 void FlushTextureFillsLocked();
+// The game sets a texture (its thread): one the CPU writes (linear) whose memory was written since the renderer last
+// looked is checked again at the draws that follow, even if this frame's check is done (deadpool_texture_recheck).
+void NoteTextureSet(u32 texture_va);
 
 // Bindless slot for the texture bound as 'texture_va'. Falls back to the null
 // texture of the fetch constant's dimension when there is nothing to bind.

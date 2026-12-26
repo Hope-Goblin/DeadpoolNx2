@@ -311,8 +311,9 @@ namespace
         void Begin(const char* under)
         {
             display.frame.pixels = backdrop.pixels;
-            draw.Shape({ { kLeft, 62 }, { kLeft + 40, 62 }, { kLeft + 52, 74 }, { kLeft + 52, 114 }, { kLeft, 114 } }, kAccent);
-            draw.Shape({ { kLeft + 12, 96 }, { kLeft + 34, 74 }, { kLeft + 40, 80 }, { kLeft + 18, 102 } }, kInk);
+            // The badge of the icon (switch2/icon.jpg), small.
+            draw.Shape({ { kLeft + 28, 54 }, { kLeft + 56, 70 }, { kLeft + 56, 102 }, { kLeft + 28, 118 }, { kLeft, 102 }, { kLeft, 70 } }, kAccent);
+            draw.Text(Font::Title, 27, kLeft + 28, 68.5f, "DP", kWhite, 1, Align::Center);
             draw.Text(Font::Title, 42, kLeft + 76, 46, "DEADPOOL", kWhite, 1, Align::Left, 2);
             draw.Text(Font::Body, 23, kLeft + 77, 99, under, kDim);
         }

@@ -1,5 +1,5 @@
-// The Homebrew Menu's entry for Deadpool, sdmc:/switch/deadpool-sw2.nro. With the game in its place it starts the
-// program (sdmc:/switch/deadpool-nx-sw2/deadpool-sw2.nro) at once, and shows nothing of its own. Without, it installs
+// The Homebrew Menu's entry for Deadpool, sdmc:/switch/deadpool-nx-sw2/deadpool-nx-sw2.nro. With the game in its place
+// it starts the program (deadpool-sw2.nro, beside it) at once, and shows nothing of its own. Without, it installs
 // what the player pasted into sdmc:/deadpool-game: the disc's image is copied out, unpacked files are moved.
 // The drawing, and disc.cpp, are those of hopeops3's launcher.
 #include "canvas.h"

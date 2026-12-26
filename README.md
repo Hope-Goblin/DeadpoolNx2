@@ -13,9 +13,9 @@
 3. Hold **R** while starting an installed game to open the Homebrew Menu. Choose **Deadpool** and press **A** to install. Once installation finishes, the launcher
    asks whether to delete the ISO from the card: **X** deletes it, **A** keeps it.
 
-**Keep every `.nro` file where it is.** The small `deadpool-sw2.nro` in `/switch/` is the launcher, which starts the larger one in
-`/switch/deadpool-nx-sw2/`. `deadpool-nx-sw2.nro`, beside the larger one, is the launcher again, for when the Homebrew Menu
-opens that folder.
+**Keep both `.nro` files in `/switch/deadpool-nx-sw2/`.** The small `deadpool-nx-sw2.nro` is the launcher, which the Homebrew Menu
+shows as **Deadpool**. It starts the larger `deadpool-sw2.nro`. If you are updating from 1.0.3-nx2.1 or earlier, delete the old
+`/switch/deadpool-sw2.nro`, or the menu shows Deadpool twice.
 
 > [!IMPORTANT]
 > **The port is BanhMi93P's work.** They brought *Deadpool* (Xbox 360, 2013) to the Nintendo Switch: the renderer fixes,
@@ -111,9 +111,8 @@ docker run --rm -v "$PWD:/port" deadpool-sw2 python3 switch2/shaders/build_shade
 **5. Copy to the SD card**: the contents of `out/sd` to its root, and your disc image into `deadpool-game`.
 
 ```text
-/switch/deadpool-sw2.nro             open this one
 /switch/deadpool-nx-sw2/
-  deadpool-nx-sw2.nro                the launcher again, for when the menu opens this folder
+  deadpool-nx-sw2.nro                the launcher, which the Homebrew Menu shows
   deadpool-sw2.nro                   the program, which the launcher starts
   deko3d_glsl.bin                    (step 3)
   deko3d_shaders_sw2_f1471.bin       (step 4; the console adds to it)

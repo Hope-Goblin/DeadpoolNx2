@@ -64,8 +64,8 @@ mkdir -p $OUT out/sd/deadpool-game; cp app/out/switch2/renut.nro $OUT/deadpool-s
 # the Homebrew Menu's entry, which installs the game from /deadpool-game and starts the program
 cmake -S switch2/launcher -B out/launcher -G Ninja -DCMAKE_TOOLCHAIN_FILE="${DEVKITPRO:-/opt/devkitpro}/libounce/cmake/Switch2.cmake" >/dev/null
 ninja -C out/launcher
-cp out/launcher/deadpool-sw2.nro out/sd/switch/deadpool-sw2.nro
-# The Homebrew Menu also lists the program's folder. It opens the .nro named like the folder, or else the only one in it,
-# which was the program: without the game installed it closed after its intro. With this copy it opens the launcher.
-cp out/launcher/deadpool-sw2.nro $OUT/deadpool-nx-sw2.nro
+# The Homebrew Menu shows a folder as one entry, and opens the .nro named like the folder. So the launcher has that name,
+# and there is no copy of it in /switch, which the menu would show as a second Deadpool.
+rm -f out/sd/switch/deadpool-sw2.nro
+cp out/launcher/deadpool-nx-sw2.nro $OUT/deadpool-nx-sw2.nro
 echo "Done: copy what is in out/sd to the root of the SD card, then add deko3d_glsl.bin (README.md, step 3)."

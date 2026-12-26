@@ -1,0 +1,3 @@
+"START HERE.txt" -text
+"MAKE MY GAME.bat" -text
+make-my-game.sh text eol=lf

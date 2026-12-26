@@ -5,13 +5,19 @@
 </div>
 
 > [!TIP]
-> **[Download the latest release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest)** and follow the installation instructions on that page.
-> Under **Assets**, choose the file ending in **`-SD.zip`**. **No compilation required.** The ZIP includes the launcher, game program and shaders.
+> **[Download the latest release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest).** It has nothing of the game in it: you make the
+> game program on your PC, once, from your own Xbox 360 copy. Under **Assets**, choose the file ending in **`-make-your-game.zip`**.
 
-1. Back up your saves before updating. Extract the ZIP to the root of your **exFAT** SD card, merging the `switch` folders if prompted. Allow about **15 GB** free during installation.
-2. Put your own **Xbox 360** disc image (`.iso`) or the extracted folder containing `default.xex` and `TransGame/` in `/deadpool-game/`.
-3. Hold **R** while starting an installed game to open the Homebrew Menu. Choose **Deadpool** and press **A** to install. Once installation finishes, the launcher
-   asks whether to delete the ISO from the card: **X** deletes it, **A** keeps it.
+1. **Make the program.** Unpack the ZIP to a very short path, such as `C:\dp`, and follow `START HERE.txt`. It needs a Windows PC with 16 GB
+   of memory, 40 GB free and [Docker Desktop](https://www.docker.com/products/docker-desktop/), and takes hours the first time.
+   For Linux or WSL, see [the commands below](#how-to-build-and-install).
+2. **Copy it to the card.** Back up your saves, and copy `switch` and `deadpool-game` from `out\sd` to the root of your **exFAT** SD card,
+   merging the folders if prompted. Then put your game folder, or your disc image (`.iso`), in `/deadpool-game/`.
+3. **Install and play.** Hold **R** while starting an installed game to open the Homebrew Menu. Choose **Deadpool** and press **A** to install.
+   After installing from an ISO, the launcher asks whether to delete it from the card: **X** deletes it, **A** keeps it.
+
+**Already playing with 1.0.3-nx2.1?** The game program has not changed. Extract the file ending in **`-launcher-only.zip`** to the root of
+the card. Your program, game and saves stay as they are.
 
 **Keep both `.nro` files in `/switch/deadpool-nx-sw2/`.** The small `deadpool-nx-sw2.nro` is the launcher, which the Homebrew Menu
 shows as **Deadpool**. It starts the larger `deadpool-sw2.nro`. If you are updating from 1.0.3-nx2.1 or earlier, delete the old
@@ -29,7 +35,7 @@ shows as **Deadpool**. It starts the larger `deadpool-sw2.nro`. If you are updat
 - Based on deadpool-nx **1.0.3**. Runs on a real Switch 2 with kaiHEN, at the original's 30 fps.
 - Tested on one console only, and not played to the end. DLC is untested.
 - The author's intro video plays without sound.
-- The SD ZIP includes a shader cache. You may still see a brief pause the first time a new effect appears.
+- The shaders are compiled on your PC with the program. You may still see a brief pause the first time a new effect appears.
 
 ## Your game: what is accepted
 
@@ -65,7 +71,7 @@ You can also put the folder's contents straight into `/switch/deadpool-nx-sw2/ga
 
 ## How to build and install
 
-For the [SD release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest), follow the three steps at the top of this page.
+On Windows, follow the three steps at the top of this page.
 Earlier installations can keep their game in `/switch/deadpool-nx/game/`. To preserve your saves, back up
 `/switch/deadpool-nx-sw2/` before replacing files or moving to another card.
 
@@ -120,7 +126,7 @@ docker run --rm -v "$PWD:/port" deadpool-sw2 python3 switch2/shaders/build_shade
   Deadpool.iso                       your disc image, or the folder with its files
 ```
 
-Keep a copy of `out/sd` for future installations. Follow the launch instructions at the top of this page.
+Keep a copy of `out/sd` for future installations, and do not share it: it is made from your copy of the game. Follow the launch instructions at the top of this page.
 
 </details>
 

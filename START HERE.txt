@@ -1,0 +1,29 @@
+DEADPOOL FOR THE NINTENDO SWITCH 2 (DeadpoolNx2)
+The port is BanhMi93P's work: https://github.com/BanhMi93P/deadpool-nx . This is their port, made to run on the Switch 2.
+
+This download has nothing of the game in it. You make the program on your PC, once, from your own Xbox 360 copy.
+
+YOU NEED
+  A Switch 2 that runs homebrew through kaiHEN, with about 7 GB free on its SD card
+  A Windows PC with 16 GB of memory and 40 GB free, and Docker Desktop, open
+  Deadpool for Xbox 360, unpacked to a folder with  default.xex  and  TransGame  (from an .iso: extract-xiso does it)
+  The v1.0.3 release .zip from BanhMi93P's page, for the shaders. Not a newer one:
+    https://github.com/BanhMi93P/deadpool-nx/releases/tag/v1.0.3
+
+STEPS
+  1. Unpack this download to a very short path, such as C:\dp. In a long path Windows cannot unpack some of the files.
+  2. Put BanhMi93P's  deadpool-nx-v1.0.3.zip  in this folder, still zipped.
+  3. Drag your game folder, the one with default.xex, onto  MAKE MY GAME.bat  and wait. The first time takes hours. If it
+     stops, do it again: it goes on from there.
+  4. Back up your saves if you are updating. Copy both folders in  out\sd , switch and deadpool-game, to the root of the
+     SD card. Merge them with the ones there.
+  5. Copy your game folder into  deadpool-game  on the card, so that you get  deadpool-game\Deadpool\default.xex
+     (An .iso there works too, but it needs about 15 GB free.)  Already installed? Skip this step.
+  6. Hold R while you start an installed game, choose Deadpool, and press A to install.
+
+If you had 1.0.3-nx2.1 or earlier, delete  switch\deadpool-sw2.nro  from the card, or the menu shows Deadpool twice. Keep the
+larger file with the same name in  switch\deadpool-nx-sw2 : it is the program.
+
+Do not share what is in "out": it is made from your copy of the game.
+NEVER start deadpool.nro, the first Switch's program, on a Switch 2: it can freeze the console.
+More, and the commands for Linux: README.md

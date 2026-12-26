@@ -1,5 +1,5 @@
-// The Homebrew Menu's entry for Deadpool, sdmc:/switch/deadpool-sw2.nro. With the game in its place it starts the
-// program (sdmc:/switch/deadpool-nx-sw2/deadpool-sw2.nro) at once, and shows nothing of its own. Without, it installs
+// The Homebrew Menu's entry for Deadpool, sdmc:/switch/deadpool-nx-sw2/deadpool-nx-sw2.nro. With the game in its place
+// it starts the program (deadpool-sw2.nro, beside it) at once, and shows nothing of its own. Without, it installs
 // what the player pasted into sdmc:/deadpool-game: the disc's image is copied out, unpacked files are moved.
 // The drawing, and disc.cpp, are those of hopeops3's launcher.
 #include "canvas.h"
@@ -182,6 +182,14 @@ namespace
             {
                 padUpdate(&pad);
                 const u64 down = padGetButtonsDown(&pad);
+                if (!spent.empty())
+                {
+                    if (down & HidNpadButton_X) Delete();
+                    else if (down & (HidNpadButton_A | HidNpadButton_B)) { said = "Installed. " + Name(spent) + " was kept."; spent.clear(); }
+                    else if (down & HidNpadButton_Plus) return;
+                    Show();
+                    continue;
+                }
                 if (down & (HidNpadButton_Plus | HidNpadButton_B)) return;
                 if (down & HidNpadButton_A)
                 {
@@ -220,6 +228,7 @@ namespace
         ui::Picture backdrop;
         Pasted pasted;
         std::string said;
+        std::string spent;      // the image just installed, while the player is asked whether to delete it
         bool bad = false;
 
         bool Any() const { return !pasted.images.empty() || !pasted.unpacked.empty(); }
@@ -269,7 +278,11 @@ namespace
                 });
                 if (error == "stopped") said = "Stopped. Press A to carry on from here.";
                 else if (!error.empty()) said = error + ".";
-                else Finish("Installed. You can delete " + Name(path) + " from the SD card now.");
+                else
+                {
+                    Finish("Installed.");
+                    if (Ready()) spent = path;
+                }
                 Again();
                 return;
             }
@@ -284,13 +297,23 @@ namespace
             bad = false;
             said = text;
         }
+        // Only from the question after an install that went well, and only the image it was made from.
+        void Delete()
+        {
+            const std::string name = Name(spent);
+            bad = std::remove(spent.c_str()) != 0;
+            said = bad ? name + " could not be deleted. The game is installed: delete the file from a computer." : name + " was deleted.";
+            spent.clear();
+            Again();
+        }
         void Again() { pasted = {}; Look(kPaste, pasted); }
 
         void Begin(const char* under)
         {
             display.frame.pixels = backdrop.pixels;
-            draw.Shape({ { kLeft, 62 }, { kLeft + 40, 62 }, { kLeft + 52, 74 }, { kLeft + 52, 114 }, { kLeft, 114 } }, kAccent);
-            draw.Shape({ { kLeft + 12, 96 }, { kLeft + 34, 74 }, { kLeft + 40, 80 }, { kLeft + 18, 102 } }, kInk);
+            // The badge of the icon (switch2/icon.jpg), small.
+            draw.Shape({ { kLeft + 28, 54 }, { kLeft + 56, 70 }, { kLeft + 56, 102 }, { kLeft + 28, 118 }, { kLeft, 102 }, { kLeft, 70 } }, kAccent);
+            draw.Text(Font::Title, 27, kLeft + 28, 68.5f, "DP", kWhite, 1, Align::Center);
             draw.Text(Font::Title, 42, kLeft + 76, 46, "DEADPOOL", kWhite, 1, Align::Left, 2);
             draw.Text(Font::Body, 23, kLeft + 77, 99, under, kDim);
         }
@@ -308,8 +331,23 @@ namespace
             display.Show();
         }
 
+        void Ask()
+        {
+            struct stat st{};
+            char size[32] = "";
+            if (stat(spent.c_str(), &st) == 0) std::snprintf(size, sizeof size, " and frees %.1f GB", double(st.st_size) / 1e9);
+            Begin("The game is installed.");
+            draw.Text(Font::Title, 82, kLeft, 330, "DELETE THE DISC IMAGE?", kWhite, 1, Align::Left, 1);
+            draw.Rect(kLeft + 4, 440, 72, 4, kAccent);
+            float y = 482;
+            for (const std::string& line : Canvas::Wrap(Font::Body, 32, 1300, "The game no longer needs " + Name(spent) + ". Deleting it removes it "
+                     "from the SD card for good" + size + ". Keep it if this is your only copy.")) { draw.Text(Font::Body, 32, kLeft, y, line, kText); y += 44; }
+            Footer({ { "X", "Delete" }, { "A", "Keep" }, { "+", "Quit" } });
+        }
+
         void Show()
         {
+            if (!spent.empty()) { Ask(); return; }
             Begin("Unofficial port for Nintendo Switch 2");
             const bool ready = Ready(), any = Any();
             const std::string wrong = Wrong();

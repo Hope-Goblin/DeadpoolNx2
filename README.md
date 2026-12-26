@@ -5,14 +5,23 @@
 </div>
 
 > [!TIP]
-> **[Download the latest release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest)** and follow the installation instructions on that page.
-> Under **Assets**, choose the file ending in **`-SD.zip`**. **No compilation required.** The ZIP includes the launcher, game program and shaders.
+> **[Download the latest release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest).** It has nothing of the game in it: you make the
+> game program on your PC, once, from your own Xbox 360 copy. Under **Assets**, choose the file ending in **`-make-your-game.zip`**.
 
-1. Back up your saves before updating. Extract the ZIP to the root of your **exFAT** SD card, merging the `switch` folders if prompted. Allow about **15 GB** free during installation.
-2. Put your own **Xbox 360** disc image (`.iso`) or the extracted folder containing `default.xex` and `TransGame/` in `/deadpool-game/`.
-3. Hold **R** while starting an installed game to open the Homebrew Menu. Choose **Deadpool** and press **A** to install. Once installation finishes, you can remove the ISO from the card.
+1. **Make the program.** Unpack the ZIP to a very short path, such as `C:\dp`, and follow `START HERE.txt`. It needs a Windows PC with 16 GB
+   of memory, 40 GB free and [Docker Desktop](https://www.docker.com/products/docker-desktop/), and takes hours the first time.
+   For Linux or WSL, see [the commands below](#how-to-build-and-install).
+2. **Copy it to the card.** Back up your saves, and copy `switch` and `deadpool-game` from `out\sd` to the root of your **exFAT** SD card,
+   merging the folders if prompted. Then put your game folder, or your disc image (`.iso`), in `/deadpool-game/`.
+3. **Install and play.** Hold **R** while starting an installed game to open the Homebrew Menu. Choose **Deadpool** and press **A** to install.
+   After installing from an ISO, the launcher asks whether to delete it from the card: **X** deletes it, **A** keeps it.
 
-**Keep both `deadpool-sw2.nro` files.** The small one in `/switch/` launches the larger one in `/switch/deadpool-nx-sw2/`.
+**Already playing with 1.0.3-nx2.1?** The game program has not changed. Extract the file ending in **`-launcher-only.zip`** to the root of
+the card. Your program, game and saves stay as they are.
+
+**Keep both `.nro` files in `/switch/deadpool-nx-sw2/`.** The small `deadpool-nx-sw2.nro` is the launcher, which the Homebrew Menu
+shows as **Deadpool**. It starts the larger `deadpool-sw2.nro`. If you are updating from 1.0.3-nx2.1 or earlier, delete the old
+`/switch/deadpool-sw2.nro`, or the menu shows Deadpool twice.
 
 > [!IMPORTANT]
 > **The port is BanhMi93P's work.** They brought *Deadpool* (Xbox 360, 2013) to the Nintendo Switch: the renderer fixes,
@@ -26,7 +35,7 @@
 - Based on deadpool-nx **1.0.3**. Runs on a real Switch 2 with kaiHEN, at the original's 30 fps.
 - Tested on one console only, and not played to the end. DLC is untested.
 - The author's intro video plays without sound.
-- The SD ZIP includes a shader cache. You may still see a brief pause the first time a new effect appears.
+- The shaders are compiled on your PC with the program. You may still see a brief pause the first time a new effect appears.
 
 ## Your game: what is accepted
 
@@ -40,9 +49,29 @@ The **Xbox 360** version of *Deadpool* (2013), Title ID `415608EC`. Not the PS3,
 | A game downloaded to an Xbox 360 (a folder with `.data` files) | No | Only the disc's files work |
 | DLC, as the Xbox 360 keeps it | Untested | See [README-switch1.md](README-switch1.md#dlc) |
 
+### Extracting the disc yourself (optional)
+
+The launcher unpacks the ISO on the console, so this is only for those who prefer to do it on a computer. It also needs
+less space on the card: about 5.4 GB, instead of about 15 GB during installation.
+
+1. Get [extract-xiso](https://github.com/XboxDev/extract-xiso/releases) for your system.
+2. In a terminal, in the folder with your ISO:
+
+   ```sh
+   extract-xiso -x Deadpool.iso
+   ```
+
+   It makes a folder `Deadpool` next to the ISO, and leaves the ISO as it is.
+3. Check that `default.xex` and `TransGame/` are directly inside that folder. `$SystemUpdate` is not needed and can be deleted.
+4. Copy the folder to the SD card as `/deadpool-game/Deadpool/`, without the ISO.
+5. Open **Deadpool** from the Homebrew Menu and press **A**. The files are moved to their place, not copied, so it is quick.
+
+You can also put the folder's contents straight into `/switch/deadpool-nx-sw2/game/`, so that
+`/switch/deadpool-nx-sw2/game/default.xex` exists. Then there is nothing to install, and the game starts at once.
+
 ## How to build and install
 
-For the [SD release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest), follow the three steps at the top of this page.
+On Windows, follow the three steps at the top of this page.
 Earlier installations can keep their game in `/switch/deadpool-nx/game/`. To preserve your saves, back up
 `/switch/deadpool-nx-sw2/` before replacing files or moving to another card.
 
@@ -88,16 +117,16 @@ docker run --rm -v "$PWD:/port" deadpool-sw2 python3 switch2/shaders/build_shade
 **5. Copy to the SD card**: the contents of `out/sd` to its root, and your disc image into `deadpool-game`.
 
 ```text
-/switch/deadpool-sw2.nro             open this one
 /switch/deadpool-nx-sw2/
-  deadpool-sw2.nro                   the program, which the one above starts
+  deadpool-nx-sw2.nro                the launcher, which the Homebrew Menu shows
+  deadpool-sw2.nro                   the program, which the launcher starts
   deko3d_glsl.bin                    (step 3)
   deko3d_shaders_sw2_f1471.bin       (step 4; the console adds to it)
 /deadpool-game/
   Deadpool.iso                       your disc image, or the folder with its files
 ```
 
-Keep a copy of `out/sd` for future installations. Follow the launch instructions at the top of this page.
+Keep a copy of `out/sd` for future installations, and do not share it: it is made from your copy of the game. Follow the launch instructions at the top of this page.
 
 </details>
 

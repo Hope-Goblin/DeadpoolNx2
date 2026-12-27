@@ -5,23 +5,29 @@
 </div>
 
 > [!TIP]
-> **[Download the latest release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest).** It has nothing of the game in it: you make the
-> game program on your PC, once, from your own Xbox 360 copy. Under **Assets**, choose the file ending in **`-make-your-game.zip`**.
+> **[Open the latest release](https://github.com/Hope-Goblin/DeadpoolNx2/releases/latest)** and download **`DeadpoolNx2-1.0.3-nx2.2-SD.zip`** under **Assets**.
+> The SD ZIP includes both programs and the shaders. **No compilation required.** You supply your own Xbox 360 copy of Deadpool (Title ID `415608EC`).
 
-1. **Make the program.** Unpack the ZIP to a very short path, such as `C:\dp`, and follow `START HERE.txt`. It needs a Windows PC with 16 GB
-   of memory, 40 GB free and [Docker Desktop](https://www.docker.com/products/docker-desktop/), and takes hours the first time.
-   For Linux or WSL, see [the commands below](#how-to-build-and-install).
-2. **Copy it to the card.** Back up your saves, and copy `switch` and `deadpool-game` from `out\sd` to the root of your **exFAT** SD card,
-   merging the folders if prompted. Then put your game folder, or your disc image (`.iso`), in `/deadpool-game/`.
-3. **Install and play.** Hold **R** while starting an installed game to open the Homebrew Menu. Choose **Deadpool** and press **A** to install.
-   After installing from an ISO, the launcher asks whether to delete it from the card: **X** deletes it, **A** keeps it.
+## Install and play
 
-**Already playing with 1.0.3-nx2.1?** The game program has not changed. Extract the file ending in **`-launcher-only.zip`** to the root of
-the card. Your program, game and saves stay as they are.
+Already playing on this card? [Back up your saves](#updating) before updating.
 
-**Keep both `.nro` files in `/switch/deadpool-nx-sw2/`.** The small `deadpool-nx-sw2.nro` is the launcher, which the Homebrew Menu
-shows as **Deadpool**. It starts the larger `deadpool-sw2.nro`. If you are updating from 1.0.3-nx2.1 or earlier, delete the old
-`/switch/deadpool-sw2.nro`, or the menu shows Deadpool twice.
+1. **Extract the SD ZIP to the root of your exFAT SD card.** Merge folders if prompted. You should see `/switch/` and `/deadpool-game/` side by side.
+2. **Put your game in `/deadpool-game/`**, next to `GAME FILES GO HERE.txt`. Choose **one** of the two options below.
+3. **Hold R** while starting an installed game to open the Homebrew Menu. Choose **Deadpool** and press **A** to install. If you installed from an ISO, press **A** to keep the ISO or **X** to delete it from the card. Keep it if it's your only copy.
+
+| Your Xbox 360 copy | Example path on the SD card | Free space before setup |
+| --- | --- | --- |
+| Disc image | `/deadpool-game/Deadpool.iso` | About 15 GB |
+| Extracted disc folder | `/deadpool-game/Deadpool/` with `default.xex` and `TransGame/` inside | About 7 GB |
+
+**Leave `/switch/deadpool-nx-sw2/` as extracted.** The launcher (`deadpool-nx-sw2.nro`), game program (`deadpool-sw2.nro`) and both shader files belong together. Ignore any note left there by an older ZIP.
+
+## Updating
+
+Back up `/switch/deadpool-nx-sw2/` first. Extract the latest **`-SD.zip`** to the root of the card, merging folders and replacing matching files. Leave your installed game and saves in place. Older installations can keep the game in `/switch/deadpool-nx/game/`.
+
+If you see two Deadpool entries after upgrading from 1.0.3-nx2.1 or earlier, remove only the old launcher at `/switch/deadpool-sw2.nro`. **Keep** the larger `/switch/deadpool-nx-sw2/deadpool-sw2.nro`.
 
 > [!IMPORTANT]
 > **The port is BanhMi93P's work.** They brought *Deadpool* (Xbox 360, 2013) to the Nintendo Switch: the renderer fixes,
@@ -35,9 +41,9 @@ shows as **Deadpool**. It starts the larger `deadpool-sw2.nro`. If you are updat
 - Based on deadpool-nx **1.0.3**. Runs on a real Switch 2 with kaiHEN, at the original's 30 fps.
 - Tested on one console only, and not played to the end. DLC is untested.
 - The author's intro video plays without sound.
-- The shaders are compiled on your PC with the program. You may still see a brief pause the first time a new effect appears.
+- The SD ZIP includes precompiled shaders. You may still see a brief pause the first time a new effect appears.
 
-## Your game: what is accepted
+## Supported game formats
 
 The **Xbox 360** version of *Deadpool* (2013), Title ID `415608EC`. Not the PS3, PC, PS4 or Xbox One versions.
 
@@ -51,8 +57,7 @@ The **Xbox 360** version of *Deadpool* (2013), Title ID `415608EC`. Not the PS3,
 
 ### Extracting the disc yourself (optional)
 
-The launcher unpacks the ISO on the console, so this is only for those who prefer to do it on a computer. It also needs
-less space on the card: about 5.4 GB, instead of about 15 GB during installation.
+The launcher can unpack the ISO on the console. If you prefer, you can extract it on your computer first. This reduces the space needed on your card to about 7 GB.
 
 1. Get [extract-xiso](https://github.com/XboxDev/extract-xiso/releases) for your system.
 2. In a terminal, in the folder with your ISO:
@@ -64,16 +69,11 @@ less space on the card: about 5.4 GB, instead of about 15 GB during installation
    It makes a folder `Deadpool` next to the ISO, and leaves the ISO as it is.
 3. Check that `default.xex` and `TransGame/` are directly inside that folder. `$SystemUpdate` is not needed and can be deleted.
 4. Copy the folder to the SD card as `/deadpool-game/Deadpool/`, without the ISO.
-5. Open **Deadpool** from the Homebrew Menu and press **A**. The files are moved to their place, not copied, so it is quick.
+5. Open **Deadpool** from the Homebrew Menu and press **A**. The installer moves the extracted files into `/switch/deadpool-nx-sw2/game/`. Leave the installed files there.
 
-You can also put the folder's contents straight into `/switch/deadpool-nx-sw2/game/`, so that
-`/switch/deadpool-nx-sw2/game/default.xex` exists. Then there is nothing to install, and the game starts at once.
+## Optional source build
 
-## How to build and install
-
-On Windows, follow the three steps at the top of this page.
-Earlier installations can keep their game in `/switch/deadpool-nx/game/`. To preserve your saves, back up
-`/switch/deadpool-nx-sw2/` before replacing files or moving to another card.
+Skip this section if you used the SD ZIP. These instructions are for building the port yourself.
 
 <details>
 <summary>Optional build from source on Linux or WSL</summary>

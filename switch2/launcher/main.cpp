@@ -180,6 +180,10 @@ namespace
               "Switch letters: A in the game is the button marked A. Xbox positions: A in the game is the lowest button, as on an "
               "Xbox controller.",
               { { "false", "Switch letters" }, { "true", "Xbox positions" } }, "false" },
+            { "Controls", "deadpool_button_pictures", "Button pictures",
+              "The buttons the game shows, quick time events included. Switch: the one to press on this controller. Xbox: the "
+              "game's own pictures. What each button does stays the same.",
+              { { "\"switch\"", "Switch" }, { "\"xbox\"", "Xbox" } }, "\"switch\"" },
             { "Controls", "input_rumble", "Vibration", "The game's own controller vibration.",
               { { "true", "On" }, { "false", "Off" } }, "true" },
             { "Support", "deadpool_perf_log", "Performance log",
@@ -696,7 +700,7 @@ namespace
         {
             const std::vector<Setting>& all = Settings();
             Begin("Saved as you change them. The game reads them when it starts.", "OPTIONS");
-            constexpr float kTop = 172, kRow = 58, kSideAt = 1130, kWide = kSideAt - 32 - kLeft;
+            constexpr float kTop = 172, kRow = 54, kSideAt = 1130, kWide = kSideAt - 32 - kLeft;
             marker += (float(RowOf(setting)) - marker) * 0.35f;
             draw.Shape(ui::CutPanel(kLeft, kTop + marker * kRow, kWide, kRow, 12), kAccent, 0.22f);
             draw.Rect(kLeft, kTop + marker * kRow, 5, kRow, kAccent);
@@ -712,9 +716,9 @@ namespace
                     draw.Rect(kLeft + wide + 18, y - kRow + 38, kWide - wide - 18, 1, kFaint, 0.7f);
                 }
                 const bool here = i == setting;
-                draw.Text(here ? Font::Strong : Font::Body, 30, kLeft + 28, y + 10, s.label, here ? kWhite : kText);
+                draw.Text(here ? Font::Strong : Font::Body, 30, kLeft + 28, y + 8, s.label, here ? kWhite : kText);
                 const float end = kLeft + kWide - 48;
-                const float wide = draw.Text(Font::Strong, 29, end, y + 11, Canvas::Fit(Font::Strong, 29, 440, options.Shown(s)), here ? kWhite : kDim, 1, Align::Right);
+                const float wide = draw.Text(Font::Strong, 29, end, y + 9, Canvas::Fit(Font::Strong, 29, 440, options.Shown(s)), here ? kWhite : kDim, 1, Align::Right);
                 if (here)
                     for (int side = -1; side <= 1; side += 2)
                     {

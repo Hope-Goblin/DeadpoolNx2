@@ -2,7 +2,7 @@
  * @file    gpu/render/textures.cpp
  */
 #include "renut_engine/gpu/render/textures.h"
-#include "renut_engine/gpu/render/counter_prompt_a.h"
+#include "deadpool_button_pictures.h"
 #include "renut_engine/gpu/stage_census.h"  // blur-nx (2026-11-17, the Renut audit's census)
 
 #include <algorithm>
@@ -433,18 +433,8 @@ void ReadLevel(const TextureFormatInfo &info, const TextureFetch &fetch, const L
         ConvertTexels(info.conversion, row.data(), out, blocks_w);
     }
   }
-  if (blocks_w == 32 && blocks_h == 32 && depth == 1 && info.conversion == TexelConversion::Copy &&
-      hbpb == 16 && dst_row_pitch == 512) {
-    uint64_t h = 0xcbf29ce484222325ull;
-    for (size_t i = 0; i < 16384; ++i) {
-      h = (h ^ dst[i]) * 0x100000001b3ull;
-    }
-    if (h == banjo::renut_gpu::kCounterGraphicHash) {
-      std::memcpy(dst, banjo::renut_gpu::kCounterGraphicA, 16384);
-    } else if (h == banjo::renut_gpu::kKillCounterGraphicHash) {
-      std::memcpy(dst, banjo::renut_gpu::kKillCounterGraphicA, 16384);
-    }
-  }
+  if (depth == 1 && fetch.Tiled() && info.conversion == TexelConversion::Copy && gbpb == 16 && hbpb == 16)
+    deadpool::ReplaceButtonPicture(dst, blocks_w, blocks_h, dst_row_pitch);
 }
 
 // Staging data read from guest memory at submission rather than at the draw,

@@ -20,6 +20,9 @@ banjo_renut_core_layout = false
 # Face buttons by position, as on an Xbox pad (bottom = A). false = by letter.
 input_xbox_layout = false
 
+# The buttons the game shows: "switch", or "xbox" for the game's own pictures. They follow the line above.
+deadpool_button_pictures = "switch"
+
 # Single Joy-Cons are held sideways, one per player.
 input_joycon_sideways = true
 # With it, a single Joy-Con's stick is turned for the sideways grip.

@@ -4,6 +4,7 @@
 # Initial validation pass: direct unconditional branches (tail calls) to targets
 # not assigned to any function by automatic discovery.
 "0x82410B38" = { } # from 0x823B3668
+"0x8253EC08" = { } # UGameEngine::GetMaxTickRate, hooked (src/katamari_keys.cpp)
 "0x82823130" = { } # from 0x82BA2EA0
 "0x82832090" = { } # from 0x8294FB48
 "0x82870378" = { } # from 0x82B2D7C8

@@ -1,6 +1,6 @@
 // The Homebrew Menu's entry for Deadpool, sdmc:/switch/deadpool-nx-sw2/deadpool-nx-sw2.nro. With the game in its place
-// it starts the program (deadpool-sw2.nro, beside it) at once, and shows nothing of its own. Without, it installs
-// what the player pasted into sdmc:/deadpool-game: the disc's image is copied out, unpacked files are moved.
+// it offers the frame rate and starts the program (deadpool-sw2.nro, beside it). Without, it installs what the player
+// pasted into sdmc:/deadpool-game: the disc's image is copied out, unpacked files are moved.
 // The drawing, and disc.cpp, are those of hopeops3's launcher.
 #include "canvas.h"
 #include "disc.h"
@@ -31,6 +31,7 @@ namespace
     constexpr const char* kGame = "sdmc:/switch/deadpool-nx-sw2/game";
     constexpr const char* kOldGame = "sdmc:/switch/deadpool-nx/game";      // where the program looks too
     constexpr const char* kNote = "sdmc:/switch/deadpool-nx-sw2/installing.txt";    // there while kGame is not whole
+    constexpr const char* kOptions = "sdmc:/switch/deadpool-nx-sw2/deadpool.toml";     // the program's; it writes one where there is none
     constexpr u64 kLeastMemory = 1536ull << 20;     // started from the album there is about 0.4 GB
     constexpr uint32_t kExecutable = 23183360;      // default.xex of the disc the program is made from
 
@@ -92,6 +93,71 @@ namespace
             if (std::remove(to.c_str()) != 0) return false;
         }
         return std::rename(from.c_str(), to.c_str()) == 0;
+    }
+
+    // ---- the player's options --------------------------------------------------
+    // One `key = value` line of deadpool.toml, before its first [table]. The rest of the file stays as it is.
+    struct Line { size_t from = std::string::npos, to = 0, value = 0; };
+    Line Find(const std::string& text, const std::string& key)
+    {
+        for (size_t at = 0; at < text.size();)
+        {
+            const size_t end = std::min(text.find('\n', at), text.size());
+            size_t p = text.find_first_not_of(" \t", at);
+            if (p < end && text[p] == '[') break;
+            if (p < end && text.compare(p, key.size(), key) == 0)
+            {
+                p = text.find_first_not_of(" \t", p + key.size());
+                if (p < end && text[p] == '=') return { at, end, p + 1 };
+            }
+            at = end + 1;
+        }
+        return {};
+    }
+
+    bool ReadAll(const char* path, std::string& text)
+    {
+        FILE* file = std::fopen(path, "rb");
+        if (!file) return false;
+        char part[4096];
+        for (size_t n; (n = std::fread(part, 1, sizeof part, file)) > 0;) text.append(part, n);
+        const bool ok = !std::ferror(file);
+        std::fclose(file);
+        return ok;
+    }
+
+    // 60 until the player chooses.
+    bool Sixty()
+    {
+        std::string text;
+        ReadAll(kOptions, text);
+        const Line line = Find(text, "deadpool_frame_rate");
+        return line.from == std::string::npos || text.substr(line.value, line.to - line.value).find("30") == std::string::npos;
+    }
+
+    bool SetSixty(bool sixty)
+    {
+        const std::string option = std::string("deadpool_frame_rate = \"") + (sixty ? "60" : "30") + "\"";
+        std::string text;
+        const bool there = Is(kOptions, false);
+        if (!there && sixty) return true;       // the program writes its own, with every option explained, at 60
+        if (there && !ReadAll(kOptions, text)) return false;
+        const Line line = Find(text, "deadpool_frame_rate");
+        if (line.from != std::string::npos)
+        {
+            const bool cr = line.to > line.from && text[line.to - 1] == '\r';
+            if (text.compare(line.from, line.to - cr - line.from, option) == 0) return true;
+            text.replace(line.from, line.to - cr - line.from, option);
+        }
+        else text = "# Frames a second: \"60\", or \"30\" as on the Xbox 360. The launcher's choice is written here.\n" + option + "\n\n" + text;
+        // Whole beside the old one first: the power may go at any time.
+        const std::string fresh = std::string(kOptions) + ".new";
+        FILE* file = std::fopen(fresh.c_str(), "wb");
+        if (!file) return false;
+        bool ok = std::fwrite(text.data(), 1, text.size(), file) == text.size();
+        ok = std::fclose(file) == 0 && ok;
+        if (ok && there) ok = std::remove(kOptions) == 0;
+        return ok && std::rename(fresh.c_str(), kOptions) == 0;
     }
 
     // ---- the screen -----------------------------------------------------------
@@ -172,6 +238,7 @@ namespace
         {
             scenery::Backdrop(backdrop, kWidth, kHeight);
             Look(kPaste, pasted);
+            sixty = Sixty();
         }
 
         // Until the player leaves, or the program is to start.
@@ -194,9 +261,14 @@ namespace
                 if (down & HidNpadButton_A)
                 {
                     if (const std::string wrong = Wrong(); !wrong.empty()) { bad = true; said = wrong; }
-                    else if (Ready()) { if (Start()) return; }
+                    else if (Ready())
+                    {
+                        if (!SetSixty(sixty)) { bad = true; said = "deadpool.toml could not be written: the frame rate stays as it was. Press A again to play."; if (warned) { if (Start()) return; } warned = true; }
+                        else if (Start()) return;
+                    }
                     else if (Any()) Install();
                 }
+                else if ((down & (HidNpadButton_AnyLeft | HidNpadButton_AnyRight)) && Ready()) sixty = !sixty;
                 Show();
             }
         }
@@ -230,6 +302,8 @@ namespace
         std::string said;
         std::string spent;      // the image just installed, while the player is asked whether to delete it
         bool bad = false;
+        bool sixty = true;
+        bool warned = false;
 
         bool Any() const { return !pasted.images.empty() || !pasted.unpacked.empty(); }
 
@@ -345,6 +419,29 @@ namespace
             Footer({ { "X", "Delete" }, { "A", "Keep" }, { "+", "Quit" } });
         }
 
+        // The two frame rates, the chosen one lit. Returns where they end.
+        float Rates(float y)
+        {
+            draw.Text(Font::Label, 27, kLeft, y, "FRAME RATE", kDim, 1, Align::Left, 1);
+            y += 48;
+            float x = kLeft;
+            for (const bool rate : { false, true })
+            {
+                const bool on = rate == sixty;
+                const auto panel = ui::CutPanel(x, y, 330, 132, 24);
+                draw.Shape(panel, on ? kAccent : Color{ 34, 36, 40 });
+                if (!on) draw.Outline(panel, 1.5f, kFaint);
+                draw.Text(Font::Title, 56, x + 28, y + 18, rate ? "60" : "30", on ? kWhite : kText);
+                draw.Text(Font::Label, 27, x + 28 + ui::Canvas::Width(Font::Title, 56, "60") + 12, y + 42, "FPS", on ? kWhite : kDim);
+                draw.Text(Font::Body, 23, x + 28, y + 88, rate ? "Smoother" : "As on the Xbox 360", on ? kWhite : kDim);
+                x += 354;
+            }
+            y += 156;
+            const char* const note = sixty ? "Busy fights can drop below 60, and the battery lasts less." : "The original's pace.";
+            draw.Text(Font::Body, 26, kLeft, y, note, kText);
+            return y + 40;
+        }
+
         void Show()
         {
             if (!spent.empty()) { Ask(); return; }
@@ -352,7 +449,7 @@ namespace
             const bool ready = Ready(), any = Any();
             const std::string wrong = Wrong();
             const std::string title = !wrong.empty() ? "NOT READY YET" : ready ? "READY TO PLAY" : any ? "YOUR GAME WAS FOUND" : "PASTE YOUR GAME";
-            std::string text = !wrong.empty() ? wrong : ready ? "Press A to play. From now on the game starts by itself." :
+            std::string text = !wrong.empty() ? wrong : ready ? "" :
                 any ? (pasted.unpacked.empty() ? "Press A to install " + Name(pasted.images[0]) + ". It takes some minutes, and only happens once." :
                        std::string("Press A to install the game's files. It only happens once.")) :
                 "Put the disc image (.iso) of your Xbox 360 copy of Deadpool, or the folder with its files, into the folder deadpool-game "
@@ -361,12 +458,13 @@ namespace
             draw.Rect(kLeft + 4, 440, 72, 4, kAccent);
             float y = 482;
             for (const std::string& line : Canvas::Wrap(Font::Body, 32, 1300, text)) { draw.Text(Font::Body, 32, kLeft, y, line, kText); y += 44; }
+            if (wrong.empty() && ready) y = Rates(y - 6);
             if (!said.empty() && said != wrong)
             {
                 y += 30;
                 for (const std::string& line : Canvas::Wrap(Font::Body, 28, 1300, said)) { draw.Text(Font::Body, 28, kLeft, y, line, bad ? kBad : kGood); y += 40; }
             }
-            if (wrong.empty() && ready) Footer({ { "A", "Play" }, { "+", "Quit" } });
+            if (wrong.empty() && ready) Footer({ { "A", "Play" }, { "<>", "Frame rate" }, { "+", "Quit" } });
             else if (wrong.empty() && any) Footer({ { "A", "Install" }, { "+", "Quit" } });
             else Footer({ { "+", "Quit" } });
         }
@@ -395,7 +493,6 @@ namespace
 int main()
 {
     mkdir(kPaste, 0777);    // there to paste into, from the first start
-    if (Ready() && Installer::Wrong().empty() && Installer::Start()) return 0;
     Display display;
     if (!display.Open()) return 1;
     padConfigureInput(8, HidNpadStyleSet_NpadStandard);

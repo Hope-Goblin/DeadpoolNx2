@@ -3,6 +3,7 @@
  */
 #include "renut_engine/gpu/render/graphics_options.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <string>
 
@@ -12,6 +13,8 @@
 #include "renut_engine/gpu/backend/backend.h"
 #include "renut_engine/gpu/guest/widescreen.h"
 #include "renut_engine/gpu/render/format.h"
+
+bool DeadpoolSixty();  // katamari_keys.cpp: deadpool_frame_rate
 
 REXCVAR_DEFINE_STRING(renut_shadow_resolution, "Resolution", "Nuts&Bolts/Graphics",
                       "Shadow map resolution, as a multiple of the console's: Resolution follows "
@@ -228,7 +231,8 @@ double DynamicUpSeconds() {
   return v;
 }
 double DynamicGpuMs() {
-  static const double set = double(REXCVAR_GET(banjo_renut_dynamic_gpu_ms));
+  // Deadpool at 60 frames a second: a frame has 16.7 ms.
+  static const double set = std::min(double(REXCVAR_GET(banjo_renut_dynamic_gpu_ms)), DeadpoolSixty() ? 14.5 : 200.0);
   static const double v = set < 10.0 ? 10.0 : set > 200.0 ? 200.0 : set;
   return v;
 }

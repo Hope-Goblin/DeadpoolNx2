@@ -269,6 +269,32 @@ REXCVAR_DEFINE_DOUBLE(deadpool_physx_min_timestep, 0.0, "Deadpool/Physics",
                       "Min PhysX fixed substep duration (s) in NxScene::computeSubSteps (0 = unchanged)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
+// The player's frame rate (deadpool.toml, which the launcher writes). The game's main loop waits until a frame has taken
+// 1 / UGameEngine::GetMaxTickRate, and that returns the config's MaxSmoothedFrameRate: 30. Game time is measured, so a
+// higher rate changes only how often the game moves and draws, except for what is set for 30 here:
+//   - PhysX: one step of 1/30 s a frame becomes a step a frame, and a second one in a frame that comes late;
+//   - the GPU time dynamic resolution keeps to (render/graphics_options.cpp DynamicGpuMs).
+REXCVAR_DEFINE_STRING(deadpool_frame_rate, "30", "Deadpool/Performance",
+                      "The most frames a second the game makes: 30 (as on the Xbox 360) or 60")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+bool DeadpoolSixty() {
+  static const bool sixty = REXCVAR_GET(deadpool_frame_rate) == "60";
+  return sixty;
+}
+
+// float UGameEngine::GetMaxTickRate(float DeltaTime, UBOOL bAllowFrameRateSmoothing) const [0x8253EC08]
+REX_EXTERN(__imp__sub_8253EC08);
+REX_HOOK_RAW(sub_8253EC08) {
+  __imp__sub_8253EC08(ctx, base);
+  static std::atomic<bool> told{false};
+  const double game = ctx.f1.f64;
+  // 62 (Unreal's own choice for 60): just above the display's rate, so that the display sets the pace.
+  if (DeadpoolSixty() && game > 0.0 && game < 62.0)
+    ctx.f1.f64 = 62.0;
+  if (!told.exchange(true))
+    REXLOG_WARN("[deadpool] frame rate: the game's limit is {}, used is {} (deadpool_frame_rate)", game, ctx.f1.f64);
+}
+
 REX_EXTERN(__imp__sub_831B78E8);
 REX_HOOK_RAW(sub_831B78E8) {
   struct PhysxConfig {
@@ -276,11 +302,21 @@ REX_HOOK_RAW(sub_831B78E8) {
     double min_ts;
     int32_t max_sub;
   };
-  static const PhysxConfig cfg{
-      REXCVAR_GET(deadpool_physx_max_dt),
-      REXCVAR_GET(deadpool_physx_min_timestep),
-      REXCVAR_GET(deadpool_physx_max_substeps),
-  };
+  static const PhysxConfig cfg = [] {
+    PhysxConfig c{
+        REXCVAR_GET(deadpool_physx_max_dt),
+        REXCVAR_GET(deadpool_physx_min_timestep),
+        REXCVAR_GET(deadpool_physx_max_substeps),
+    };
+    // 0.015: a little under a frame, or every so often a frame would have no step.
+    if (DeadpoolSixty()) {
+      if (c.min_ts > 0.015)
+        c.min_ts = 0.015;
+      if (c.max_sub == 1)
+        c.max_sub = 2;
+    }
+    return c;
+  }();
   if (cfg.max_dt > 0.0 && ctx.f1.f64 > cfg.max_dt) {
     ctx.f1.f64 = cfg.max_dt;
   }

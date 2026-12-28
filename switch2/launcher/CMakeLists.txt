@@ -12,7 +12,7 @@ file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../VERSION" DP_VERSION LIMIT_COUNT 1) 
 add_executable(launcher main.cpp canvas.cpp scenery.cpp disc.cpp fonts.S)
 set_source_files_properties(canvas.cpp scenery.cpp main.cpp PROPERTIES COMPILE_OPTIONS "-O3")
 set_source_files_properties(fonts.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${CMAKE_CURRENT_SOURCE_DIR}"
-    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/fonts/ChakraPetch-Bold.ttf")
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/fonts/ChakraPetch-Bold.ttf;${CMAKE_CURRENT_SOURCE_DIR}/../../app/katamari_switch.toml")
 target_compile_definitions(launcher PRIVATE DP_VERSION="${DP_VERSION}")
 target_compile_options(launcher PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
 target_link_options(launcher PRIVATE "LINKER:--gc-sections")

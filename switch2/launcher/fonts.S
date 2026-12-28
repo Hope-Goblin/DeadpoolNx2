@@ -13,6 +13,12 @@
     font font_label, "fonts/ChakraPetch-SemiBold.ttf"
     font font_body, "fonts/Barlow-Regular.ttf"
     font font_strong, "fonts/Barlow-SemiBold.ttf"
+// The options file the program writes where there is none: the launcher starts from the same one.
+    .global player_options, player_options_end
+player_options:
+    .incbin "../../app/katamari_switch.toml"
+player_options_end:
+    .byte 0
 #if defined(__linux__)
     .section .note.GNU-stack,"",%progbits
 #endif
